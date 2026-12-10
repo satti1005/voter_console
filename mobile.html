@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#42217a">
+  <title>Facilitator app</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#e9eaf0; --text:#1b1c26; --muted:#626576; --line:#dcdee7; --accent:#42217a; --soft:#efeaf8; --ok:#0e7a52; --no:#9d2c3a; --wait:#7a5410; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 "IBM Plex Sans", "Segoe UI", sans-serif; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .desknote { max-width: 390px; margin: 16px auto 0; color: var(--muted); font-size: 13px; }
+    .desknote a { font-weight: 600; }
+    .device { max-width: 390px; height: min(844px, calc(100vh - 56px)); margin: 8px auto 20px; background: #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 18px 50px rgba(27,28,38,.18); display: flex; flex-direction: column; }
+    header { background: var(--accent); color: #fff; padding: 16px; display: flex; gap: 10px; align-items: flex-start; }
+    header h1 { margin: 0; font-size: 18px; line-height: 1.25; }
+    header p { margin: 2px 0 0; font-size: 13px; color: rgba(255,255,255,.86); }
+    header .back { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 8px; padding: 6px 10px; }
+    main { flex: 1; overflow: auto; padding: 16px; background: #fff; }
+    label { display: block; margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; }
+    input, select, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-weight: 400; }
+    textarea { min-height: 84px; resize: vertical; }
+    button.block, button.line { display: block; width: 100%; border-radius: 12px; padding: 13px 14px; margin: 0 0 8px; border: 1px solid var(--line); background: #fff; text-align: center; }
+    button.block { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+    button.line { text-align: left; }
+    .chips { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 14px; }
+    .chips button { text-align: left; border-radius: 10px; border: 1px solid var(--line); background: var(--soft); color: var(--accent); padding: 10px 12px; font-weight: 600; }
+    .err { color: var(--no); font-size: 14px; margin: 0 0 10px; }
+    .oknote { background: #e5f6ee; color: var(--ok); border-radius: 10px; padding: 10px 12px; margin: 0 0 12px; }
+    .vcard { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 12px; margin: 0 0 8px; }
+    .ava { width: 42px; height: 42px; border-radius: 50%; background: var(--soft); color: var(--accent); display: flex; align-items: center; justify-content: center; font-weight: 600; flex: 0 0 auto; }
+    .vcard strong, .vcard small { display: block; }
+    .vcard small { color: var(--muted); font-size: 13px; }
+    .group { margin: 0 0 18px; }
+    .group h2 { margin: 0 0 4px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+    .kv { display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+    .kv span { color: var(--muted); }
+    .kv b { text-align: right; font-weight: 600; }
+    .tag { font-style: normal; font-size: 10px; font-weight: 600; border-radius: 99px; padding: 2px 6px; margin-left: 4px; }
+    .tag.edit { color: var(--accent); background: var(--soft); }
+    .tag.lock { color: var(--muted); background: #f0f1f5; }
+    .change { padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .change b, .change small { display: block; }
+    .change small { color: var(--muted); }
+    .pill { display: inline-block; border-radius: 99px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+    .pill.wait { background: #fbf3df; color: var(--wait); }
+    .pill.ok { background: #e5f6ee; color: var(--ok); }
+    .pill.no { background: #fdecee; color: var(--no); }
+    .empty { padding: 24px 8px; text-align: center; color: var(--muted); }
+    .empty strong { display: block; color: var(--text); margin-bottom: 4px; }
+    .photos { display: flex; gap: 8px; margin: 8px 0; }
+    .photo { width: 72px; height: 72px; border-radius: 10px; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); text-align: center; }
+    .photo.on { border-style: solid; background: var(--soft); color: var(--accent); font-weight: 600; }
+    .tabs { display: flex; border-top: 1px solid var(--line); background: #fff; padding-bottom: env(safe-area-inset-bottom); }
+    .tabs button { flex: 1; border: 0; background: transparent; padding: 10px 4px 12px; color: var(--muted); font-weight: 600; font-size: 13px; }
+    .tabs button.on { color: var(--accent); }
+    .tabs em { font-style: normal; background: var(--accent); color: #fff; border-radius: 99px; padding: 0 6px; font-size: 11px; margin-left: 4px; }
+    @media (max-width: 520px) {
+      body { background: #fff; }
+      .desknote { display: none; }
+      .device { max-width: none; height: 100vh; height: 100dvh; margin: 0; border-radius: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <p class="desknote">Facilitator phone wireframe · <a href="index.html">All wireframes</a> · <a href="admin.html" target="_blank" rel="noopener">Admin console</a></p>
+  <div class="device" id="device"></div>
+  <script src="store.js"></script>
+  <script>
+    if (!window.CVC) {
+      document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px">Could not load store.js. Keep this file in the VoterApp folder and open index.html.</p>';
+    } else {
+      let data = CVC.load();
+      let rendering = false;
+      const ui = {
+        view: sessionStorage.getItem('cvc.mobile.phone') ? 'list' : 'login',
+        phone: sessionStorage.getItem('cvc.mobile.phone') || '',
+        otpDraft: '',
+        me: null,
+        voterId: null,
+        q: '',
+        error: '',
+        info: '',
+        draft: null,
+        changes: null,
+        newPhotos: 0,
+        banner: ''
+      };
+
+      function esc(value) {
+        return String(value ?? '').replace(/[&<>"]/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
+        });
+      }
+      function genderLabel(gender) { return { M: 'Male', F: 'Female', T: 'Transgender' }[gender] || gender || '—'; }
+      function myAc() {
+        if (!ui.me) return data.constituencies[0];
+        return data.constituencies.find(function (item) { return item.code === ui.me.constituency; }) || data.constituencies[0];
+      }
+      function boothName(part) {
+        const code = ui.me ? ui.me.constituency : '';
+        const booth = data.booths.find(function (item) { return item.part === String(part) && (!code || item.constituency === code); });
+        if (!booth) return 'Part ' + (part || '—');
+        return 'Part ' + booth.part + ' · ' + booth.name;
+      }
+      function typeLabel(type) { return type === 'Aux' ? 'Auxiliary' : (type || ''); }
+      function ensureMe() {
+        ui.me = data.facilitators.find(function (person) { return person.phone === ui.phone; }) || null;
+        if (!ui.me && ui.view !== 'login' && ui.view !== 'otp') {
+          ui.view = 'login';
+          ui.error = 'This phone is no longer a facilitator. Sign in again.';
+        }
+      }
+      function voter() { return data.voters.find(function (item) { return item.id === ui.voterId; }); }
+      function mine() { return data.voters.filter(function (item) { return ui.me && item.constituency === ui.me.constituency && item.facilitator === ui.me.code; }); }
+      function myApprovals() {
+        return data.approvals.filter(function (item) {
+          if (!ui.me || item.byCode !== ui.me.code) return false;
+          const person = data.voters.find(function (entry) { return entry.id === item.voterId; });
+          return person && person.constituency === ui.me.constituency;
+        });
+      }
+      function pendingCount(voterId) {
+        return data.approvals.filter(function (item) {
+          if (item.status !== 'pending' || !ui.me || item.byCode !== ui.me.code) return false;
+          if (voterId && item.voterId !== voterId) return false;
+          const person = data.voters.find(function (entry) { return entry.id === item.voterId; });
+          return person && person.constituency === ui.me.constituency;
+        }).length;
+      }
+      function showVal(field, value) {
+        if (value === '' || value == null) return 'Empty';
+        if (field === 'gender') return genderLabel(value);
+        return String(value);
+      }
+      function editableFields() {
+        return CVC.FIELDS.filter(function (field) { return field.key !== 'photo' && data.fieldAccess[field.key]; });
+      }
+      function optionsFor(control, current) {
+        let values = [];
+        if (control === 'gender') values = [['F', 'Female'], ['M', 'Male'], ['T', 'Transgender']];
+        else if (control === 'profession') values = data.professions.map(function (item) { return [item.name, item.name]; });
+        else if (control === 'caste') values = data.castes.map(function (item) { return [item.name, item.name]; });
+        else if (control === 'religion') values = data.religions.map(function (item) { return [item.name, item.name]; });
+        else if (control === 'income') values = data.options.income.map(function (item) { return [item, item]; });
+        else if (control === 'party') values = data.options.party.map(function (item) { return [item, item]; });
+        else if (control === 'facility') values = data.options.facilities.map(function (item) { return [item, item]; });
+        if (current && !values.some(function (pair) { return pair[0] === current; })) values.unshift([current, current]);
+        return values.map(function (pair) {
+          return '<option value="' + esc(pair[0]) + '"' + (pair[0] === current ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
+        }).join('');
+      }
+      function controlHtml(field, value) {
+        const current = value == null ? '' : String(value);
+        if (field.control === 'textarea') return '<textarea id="f_' + field.key + '" maxlength="100">' + esc(current) + '</textarea>';
+        if (field.control === 'text' || field.control === 'number') {
+          const max = field.key === 'name' || field.key === 'father' || field.key === 'husband' ? 50 : field.key === 'epic' ? 10 : field.key === 'aadhaar' ? 14 : 20;
+          return '<input id="f_' + field.key + '" ' + (field.control === 'number' ? 'inputmode="numeric" ' : '') + 'maxlength="' + max + '" value="' + esc(current) + '">';
+        }
+        return '<select id="f_' + field.key + '">' + optionsFor(field.control, current) + '</select>';
+      }
+
+      function render(options) {
+        if (rendering) return;
+        rendering = true;
+        ensureMe();
+        const keep = options && options.scroll === 'keep';
+        const screen = document.querySelector('main');
+        const y = keep && screen ? screen.scrollTop : 0;
+        const active = document.activeElement;
+        const focusId = active && active.id ? active.id : '';
+        const caret = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+        document.getElementById('device').innerHTML = frame();
+        if (focusId) {
+          const field = document.getElementById(focusId);
+          if (field) {
+            field.focus();
+            if (caret != null && field.setSelectionRange) {
+              try { field.setSelectionRange(Math.min(caret, field.value.length), Math.min(caret, field.value.length)); } catch (error) {}
+            }
+          }
+        }
+        const next = document.querySelector('main');
+        if (next) next.scrollTop = keep ? y : 0;
+        rendering = false;
+      }
+
+      function frame() {
+        const tabs = (ui.view === 'list' || ui.view === 'updates' || ui.view === 'profile') ? tabBar() : '';
+        return '<header>' + headerBits() + '</header><main>' + screen() + '</main>' + tabs;
+      }
+      function headerBits() {
+        const back = ['otp', 'voter', 'edit', 'review'].indexOf(ui.view) >= 0 ? '<button type="button" class="back" data-act="back">Back</button>' : '';
+        let title = 'Sign in';
+        let sub = 'Facilitator sign-in';
+        if (ui.view === 'otp') { title = 'Verify phone'; sub = 'Code sent to ' + ui.phone; }
+        if (ui.view === 'list' && ui.me) { title = 'My voters'; sub = myAc().name + ' · ' + mine().length + ' assigned · ' + boothName(ui.me.part); }
+        if (ui.view === 'voter') { const person = voter(); title = person ? person.name : 'Voter'; sub = person ? person.epic : ''; }
+        if (ui.view === 'edit') { title = 'Update details'; sub = 'Only fields the admin opened'; }
+        if (ui.view === 'review') { title = 'Review'; sub = 'These go to the admin for approval'; }
+        if (ui.view === 'updates' && ui.me) { title = 'Sent updates'; sub = ui.me.name; }
+        if (ui.view === 'profile' && ui.me) { title = ui.me.name; sub = myAc().code + ' · Facilitator ' + ui.me.code; }
+        return back + '<div><h1>' + esc(title) + '</h1><p>' + esc(sub) + '</p></div>';
+      }
+      function tabBar() {
+        const count = pendingCount();
+        return '<nav class="tabs"><button type="button" data-act="tab" data-tab="list" class="' + (ui.view === 'list' ? 'on' : '') + '">Voters</button><button type="button" data-act="tab" data-tab="updates" class="' + (ui.view === 'updates' ? 'on' : '') + '">Updates' + (count ? '<em>' + count + '</em>' : '') + '</button><button type="button" data-act="tab" data-tab="profile" class="' + (ui.view === 'profile' ? 'on' : '') + '">Profile</button></nav>';
+      }
+      function screen() {
+        if (ui.view === 'login') return loginScreen();
+        if (ui.view === 'otp') return otpScreen();
+        if (ui.view === 'list') return listScreen();
+        if (ui.view === 'voter') return voterScreen();
+        if (ui.view === 'edit') return editScreen();
+        if (ui.view === 'review') return reviewScreen();
+        if (ui.view === 'updates') return updatesScreen();
+        return profileScreen();
+      }
+      function loginScreen() {
+        return '<p>Use the phone number stored on your facilitator record.</p><div class="chips"><button type="button" data-act="fill" data-phone="9000000000">Ravi Demo · 9000000000</button><button type="button" data-act="fill" data-phone="9000000001">Meena Demo · 9000000001</button><button type="button" data-act="fill" data-phone="9000000010">Priya Demo · 9000000010</button></div><label>Phone number<input id="phone" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="10-digit mobile" value="' + esc(ui.phone) + '"></label>' + (ui.error ? '<p class="err">' + esc(ui.error) + '</p>' : '') + '<button type="button" class="block" data-act="send-otp">Send OTP</button><p class="hint" style="color:#626576">Wireframe OTP: any 6 digits will sign you in.</p>';
+      }
+      function otpScreen() {
+        return '<label>One-time password<input id="otp" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6 digits" value="' + esc(ui.otpDraft) + '"></label>' + (ui.error ? '<p class="err">' + esc(ui.error) + '</p>' : '') + (ui.info ? '<p class="oknote">' + esc(ui.info) + '</p>' : '') + '<button type="button" class="block" data-act="verify">Verify and sign in</button><button type="button" class="line" data-act="resend">Resend OTP</button>';
+      }
+      function listScreen() {
+        const q = ui.q.trim().toLowerCase();
+        const rows = mine().filter(function (person) {
+          return !q || (person.name + ' ' + person.epic).toLowerCase().indexOf(q) >= 0;
+        });
+        const cards = rows.map(function (person) {
+          const initials = person.name.split(' ').slice(0, 2).map(function (part) { return part.charAt(0); }).join('');
+          const waiting = pendingCount(person.id);
+          return '<button type="button" class="vcard" data-act="open" data-id="' + person.id + '"><span class="ava">' + esc(initials) + '</span><span><strong>' + esc(person.name) + '</strong><small>' + esc(person.epic) + ' · Age ' + esc(person.age) + '</small><small>' + esc(boothName(person.part)) + '</small></span>' + (waiting ? '<span class="pill wait">Pending</span>' : '') + '</button>';
+        }).join('');
+        return '<label>Search<input id="q" placeholder="Name or EPIC" value="' + esc(ui.q) + '" data-act="search"></label>' + (cards || '<div class="empty"><strong>' + (mine().length ? 'No voters match' : 'No voters assigned') + '</strong><p>' + (mine().length ? 'Try another name or EPIC number.' : 'The admin assigns voters to you in the console.') + '</p></div>');
+      }
+      function voterScreen() {
+        const person = voter();
+        if (!person) return '<p>This voter is no longer on your list.</p><button type="button" class="block" data-act="tab" data-tab="list">Back to my voters</button>';
+        const can = editableFields().length || data.fieldAccess.photo;
+        const row = function (field, value) {
+          const meta = CVC.FIELDS.find(function (item) { return item.key === field.key; });
+          const open = meta ? !!data.fieldAccess[meta.key] : false;
+          return '<div class="kv"><span>' + esc(field.label) + ' <i class="tag ' + (open ? 'edit' : 'lock') + '">' + (open ? 'Can edit' : 'Locked') + '</i></span><b>' + esc(showVal(field.key, value)) + '</b></div>';
+        };
+        const identity = [
+          { key: 'epic', label: 'EPIC' }, { key: 'aadhaar', label: 'Aadhaar' }, { key: 'father', label: "Father's name" },
+          { key: 'husband', label: "Husband's name" }, { key: 'gender', label: 'Gender' }, { key: 'age', label: 'Age' }
+        ];
+        let photos = '';
+        for (let i = 0; i < 3; i++) photos += '<div class="photo' + (i < (person.photoCount || 0) ? ' on' : '') + '">' + (i < (person.photoCount || 0) ? 'On file' : 'Empty') + '</div>';
+        return '<section class="group"><h2>Identity</h2>' + identity.map(function (field) { return row(field, person[field.key]); }).join('') + '</section>' +
+          '<section class="group"><h2>Address</h2>' + row({ key: 'address', label: 'Address' }, person.address) + '</section>' +
+          '<section class="group"><h2>Profile</h2>' + ['profession','caste','religion','income','party','facilities'].map(function (key) {
+            const meta = CVC.FIELDS.find(function (item) { return item.key === key; });
+            return row(meta, person[key]);
+          }).join('') + '</section>' +
+          '<section class="group"><h2>Photos <i class="tag ' + (data.fieldAccess.photo ? 'edit' : 'lock') + '">' + (data.fieldAccess.photo ? 'Can edit' : 'Locked') + '</i></h2><div class="photos">' + photos + '</div></section>' +
+          (can ? '<button type="button" class="block" data-act="edit">Update details</button>' : '<p class="err">No fields are open for editing. Ask the admin to change Field access.</p>');
+      }
+      function editScreen() {
+        const person = voter();
+        if (!person || !ui.draft) return '<p>Open a voter to make an update.</p>';
+        const fields = editableFields().map(function (field) {
+          return '<label>' + esc(field.label) + controlHtml(field, ui.draft[field.key]) + '</label>';
+        }).join('');
+        let photo = '';
+        if (data.fieldAccess.photo) {
+          const room = Math.max(0, 3 - (Number(person.photoCount) || 0));
+          let tiles = '';
+          for (let i = 0; i < 3; i++) tiles += '<div class="photo' + (i < (person.photoCount || 0) ? ' on' : '') + '">' + (i < (person.photoCount || 0) ? 'On file' : 'Empty') + '</div>';
+          photo = '<section class="group"><h2>Photos</h2><div class="photos">' + tiles + '</div><label>Add photos<input id="photos" type="file" accept="image/*" multiple ' + (room ? '' : 'disabled') + '></label><p id="photoNote" style="color:#626576">' + (ui.newPhotos ? ui.newPhotos + ' new photo(s) will be sent.' : room ? 'Up to ' + room + ' more.' : 'Already at 3 photos.') + '</p></section>';
+        }
+        return (ui.error ? '<p class="err">' + esc(ui.error) + '</p>' : '') + fields + photo + '<button type="button" class="block" data-act="to-review">Review changes</button>';
+      }
+      function reviewScreen() {
+        const person = voter();
+        if (!person || !ui.changes) return '<p>There is nothing to review.</p>';
+        return '<p><strong>' + esc(person.name) + '</strong></p>' + ui.changes.map(function (change) {
+          return '<div class="change"><b>' + esc(change.label) + '</b><small>' + esc(change.displayFrom) + ' → ' + esc(change.displayTo) + '</small></div>';
+        }).join('') + '<button type="button" class="block" data-act="send" style="margin-top:16px">Send for approval</button>';
+      }
+      function updatesScreen() {
+        const rows = myApprovals();
+        const list = rows.map(function (item) {
+          const person = data.voters.find(function (entry) { return entry.id === item.voterId; });
+          const pill = item.status === 'approved' ? '<span class="pill ok">Approved</span>' : item.status === 'rejected' ? '<span class="pill no">Rejected</span>' : '<span class="pill wait">Pending</span>';
+          return '<div class="change"><b>' + esc(person ? person.name : 'Voter') + ' · ' + esc(item.label) + '</b><small>' + esc(showVal(item.field, item.from)) + ' → ' + esc(showVal(item.field, item.to)) + '</small><small>' + pill + ' · ' + esc(item.at) + (item.reason ? ' · ' + esc(item.reason) : '') + '</small></div>';
+        }).join('');
+        return (ui.banner ? '<p class="oknote">' + esc(ui.banner) + '</p>' : '') + (list || '<div class="empty"><strong>Nothing sent yet</strong><p>Open a voter to make an update.</p></div>');
+      }
+      function profileScreen() {
+        const open = CVC.FIELDS.filter(function (field) { return data.fieldAccess[field.key]; }).map(function (field) { return field.label; });
+        const booth = data.booths.find(function (item) { return item.part === ui.me.part && item.constituency === ui.me.constituency; });
+        return '<section class="group"><div class="kv"><span>Constituency</span><b>' + esc(myAc().code + ' · ' + myAc().name) + '</b></div><div class="kv"><span>Code</span><b>' + esc(ui.me.code) + '</b></div><div class="kv"><span>Phone</span><b>' + esc(ui.me.phone) + '</b></div><div class="kv"><span>Booth</span><b>' + esc(booth ? booth.name : '—') + '</b></div><div class="kv"><span>Part</span><b>' + esc(ui.me.part) + ' · ' + esc(typeLabel(ui.me.boothType)) + '</b></div><div class="kv"><span>Assigned voters</span><b>' + mine().length + '</b></div></section><section class="group"><h2>You can edit</h2><p>' + (open.length ? esc(open.join(', ')) : 'No fields are open. The admin sets this in Field access.') + '</p></section><button type="button" class="line" data-act="signout">Sign out</button>';
+      }
+
+      function sendOtp() {
+        const phone = document.getElementById('phone').value.trim();
+        ui.phone = phone;
+        if (!/^\d{10}$/.test(phone)) { ui.error = 'Enter a 10-digit phone number.'; ui.info = ''; return render(); }
+        data = CVC.load();
+        const person = data.facilitators.find(function (item) { return item.phone === phone; });
+        if (!person) { ui.error = 'This number is not a registered facilitator.'; return render(); }
+        ui.error = '';
+        ui.info = '';
+        ui.otpDraft = '';
+        ui.view = 'otp';
+        render();
+      }
+      function verify() {
+        const code = document.getElementById('otp').value.trim();
+        ui.otpDraft = code;
+        if (!/^\d{6}$/.test(code)) { ui.error = 'Enter the 6-digit OTP. Any 6 digits work in this wireframe.'; return render(); }
+        sessionStorage.setItem('cvc.mobile.phone', ui.phone);
+        ui.error = '';
+        ui.view = 'list';
+        ui.q = '';
+        render();
+      }
+      function startEdit() {
+        const person = voter();
+        if (!person) return;
+        ui.draft = {};
+        editableFields().forEach(function (field) { ui.draft[field.key] = person[field.key] == null ? '' : String(person[field.key]); });
+        ui.newPhotos = 0;
+        ui.error = '';
+        ui.view = 'edit';
+        render();
+      }
+      function toReview() {
+        const person = voter();
+        if (!person) return;
+        const changes = [];
+        editableFields().forEach(function (field) {
+          const input = document.getElementById('f_' + field.key);
+          if (!input) return;
+          const next = input.value.trim();
+          ui.draft[field.key] = next;
+          const prev = person[field.key] == null ? '' : String(person[field.key]);
+          if (next !== prev) changes.push({ field: field.key, label: field.label, rawFrom: prev, rawTo: next, displayFrom: showVal(field.key, prev), displayTo: showVal(field.key, next) });
+        });
+        if (data.fieldAccess.address && ui.draft.address && ui.draft.address.length > 100) { ui.error = 'Address can be at most 100 characters.'; return render(); }
+        const age = changes.find(function (change) { return change.field === 'age'; });
+        if (age) {
+          const number = Number(age.rawTo);
+          if (!Number.isInteger(number) || number < 18 || number > 120) { ui.error = 'Age should be between 18 and 120.'; return render(); }
+        }
+        const aadhaar = changes.find(function (change) { return change.field === 'aadhaar'; });
+        if (aadhaar) {
+          const digits = aadhaar.rawTo.replace(/\D/g, '');
+          if (digits.length === 12) {
+            aadhaar.rawTo = 'XXXX XXXX ' + digits.slice(-4);
+            aadhaar.displayTo = aadhaar.rawTo;
+          } else if (!/^XXXX XXXX \d{4}$/.test(aadhaar.rawTo)) {
+            ui.error = 'Enter a 12-digit Aadhaar. It is masked before it is sent.';
+            return render();
+          }
+        }
+        if (ui.newPhotos) {
+          const room = 3 - (Number(person.photoCount) || 0);
+          if (ui.newPhotos > room) { ui.error = 'Only ' + room + ' more photo(s) can be added.'; return render(); }
+          changes.push({ field: 'photo', label: 'Photos', rawFrom: String(person.photoCount || 0), rawTo: String((person.photoCount || 0) + ui.newPhotos), displayFrom: (person.photoCount || 0) + ' on file', displayTo: '+' + ui.newPhotos + ' new', add: ui.newPhotos });
+        }
+        if (!changes.length) { ui.error = 'Change a field or add a photo first.'; return render(); }
+        ui.error = '';
+        ui.changes = changes;
+        ui.view = 'review';
+        render();
+      }
+      function sendChanges() {
+        const person = voter();
+        if (!person || !ui.changes) return;
+        ui.changes.forEach(function (change) {
+          const existing = data.approvals.find(function (item) {
+            return item.status === 'pending' && item.voterId === person.id && item.field === change.field && item.byCode === ui.me.code && item.ac === ui.me.constituency;
+          });
+          const record = {
+            id: existing ? existing.id : 'a' + Math.random().toString(36).slice(2, 8),
+            voterId: person.id,
+            field: change.field,
+            label: change.label,
+            from: change.rawFrom,
+            to: change.field === 'photo' ? ((Number(person.photoCount) || 0) + change.add) + ' on file' : change.rawTo,
+            add: change.add || 0,
+            by: ui.me.name,
+            byCode: ui.me.code,
+            ac: ui.me.constituency,
+            at: CVC.stamp(),
+            status: 'pending',
+            reason: '',
+            decidedAt: '',
+            decidedBy: ''
+          };
+          if (existing) Object.assign(existing, record);
+          else data.approvals.unshift(record);
+        });
+        CVC.addAudit(data, ui.me.name, 'Submitted ' + ui.changes.length + ' update(s) for ' + person.name + '.');
+        CVC.save(data);
+        ui.banner = 'Sent for approval. The admin console can approve or reject these.';
+        ui.changes = null;
+        ui.draft = null;
+        ui.newPhotos = 0;
+        ui.view = 'updates';
+        render();
+      }
+
+      const device = document.getElementById('device');
+      device.addEventListener('click', function (event) {
+        const target = event.target.closest('[data-act]');
+        if (!target) return;
+        const act = target.dataset.act;
+        if (act === 'fill') { ui.phone = target.dataset.phone; ui.error = ''; render(); }
+        if (act === 'send-otp') sendOtp();
+        if (act === 'verify') verify();
+        if (act === 'resend') { ui.info = 'A new OTP has been sent.'; ui.error = ''; render(); }
+        if (act === 'tab') { ui.view = target.dataset.tab; ui.banner = ui.view === 'updates' ? ui.banner : ''; ui.error = ''; render(); }
+        if (act === 'open') { ui.voterId = target.dataset.id; ui.view = 'voter'; ui.error = ''; render(); }
+        if (act === 'edit') startEdit();
+        if (act === 'to-review') toReview();
+        if (act === 'send') sendChanges();
+        if (act === 'signout') {
+          sessionStorage.removeItem('cvc.mobile.phone');
+          ui.view = 'login'; ui.phone = ''; ui.me = null; ui.error = ''; ui.banner = '';
+          render();
+        }
+        if (act === 'back') {
+          if (ui.view === 'review') ui.view = 'edit';
+          else if (ui.view === 'edit') { ui.view = 'voter'; ui.draft = null; ui.newPhotos = 0; ui.error = ''; }
+          else if (ui.view === 'voter') ui.view = 'list';
+          else if (ui.view === 'otp') { ui.view = 'login'; ui.error = ''; ui.info = ''; }
+          render();
+        }
+      });
+      device.addEventListener('input', function (event) {
+        if (event.target.dataset.act === 'search') { ui.q = event.target.value; render({ scroll: 'keep' }); }
+      });
+      device.addEventListener('change', function (event) {
+        if (event.target.id !== 'photos') return;
+        const person = voter();
+        const room = Math.max(0, 3 - (Number(person && person.photoCount) || 0));
+        ui.newPhotos = Math.min(room, event.target.files.length);
+        const note = document.getElementById('photoNote');
+        if (note) note.textContent = event.target.files.length > room ? 'Only ' + room + ' more photo(s) can be added.' : ui.newPhotos ? ui.newPhotos + ' new photo(s) will be sent.' : 'No new photo selected.';
+      });
+      window.addEventListener('storage', function (event) {
+        if (event.key !== CVC.KEY) return;
+        data = CVC.load();
+        if (ui.view === 'edit' || ui.view === 'review') {
+          ui.view = 'voter';
+          ui.banner = '';
+          ui.error = 'The admin data changed. Check the voter again before sending.';
+        }
+        render({ scroll: 'keep' });
+      });
+      window.addEventListener('focus', function () {
+        if (rendering || ui.view === 'edit' || ui.view === 'review') return;
+        const phone = document.getElementById('phone');
+        const otp = document.getElementById('otp');
+        if (phone) ui.phone = phone.value;
+        if (otp) ui.otpDraft = otp.value;
+        data = CVC.load();
+        render({ scroll: 'keep' });
+      });
+      render();
+    }
+  </script>
+</body>
+</html>

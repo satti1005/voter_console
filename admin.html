@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Voter console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#f5f6f9; --text:#1b1c26; --muted:#626576; --line:#dcdee7; --accent:#42217a; --soft:#efeaf8; --ok:#0e7a52; --no:#9d2c3a; --wait:#7a5410; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "IBM Plex Sans", "Segoe UI", sans-serif; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .appbar { height: 56px; flex: 0 0 56px; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 18px; background: var(--accent); color: #fff; position: sticky; top: 0; z-index: 40; }
+    .logo { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; white-space: nowrap; color: #fff; }
+    .logo i { width: 28px; height: 28px; border-radius: 8px; background: #fff; color: var(--accent); display: grid; place-items: center; font-style: normal; font-size: 14px; }
+    .header-tools { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .ac-pick { width: 230px; padding: 6px 8px; color: var(--text); background: #fff; }
+    .appbar .menu-btn { padding: 6px 10px; color: #fff; background: transparent; border-color: rgba(255,255,255,.45); }
+    .account { position: relative; }
+    .avatar { width: 34px; height: 34px; border-radius: 50%; border: 0; padding: 0; background: #fff; color: var(--accent); display: grid; place-items: center; font-size: 14px; font-weight: 600; }
+    .avatar[aria-expanded="true"] { box-shadow: 0 0 0 3px rgba(255,255,255,.4); }
+    .account-menu { position: absolute; right: 0; top: calc(100% + 8px); width: 230px; background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 28px rgba(27,28,38,.18); padding: 8px; z-index: 50; }
+    .account-menu strong { display: block; padding: 8px 10px 0; font-size: 13px; word-break: break-all; }
+    .account-menu .role { display: block; padding: 2px 10px 8px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+    .account-menu button { width: 100%; text-align: left; margin-top: 6px; border: 0; background: transparent; }
+    .account-menu button:hover { background: var(--soft); color: var(--accent); }
+    .workspace { display: flex; flex: 1; min-width: 0; align-items: stretch; }
+    .sidebar { width: 232px; flex: 0 0 232px; background: #fff; border-right: 1px solid var(--line); position: sticky; top: 56px; height: calc(100vh - 56px); overflow: auto; padding: 12px 10px 28px; transition: width .2s, flex-basis .2s, padding .2s; }
+    .nav p { margin: 16px 10px 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .nav button { width: 100%; display: flex; justify-content: space-between; align-items: center; text-align: left; border: 0; background: transparent; border-radius: 8px; padding: 8px 10px; }
+    .nav button:hover { background: #f6f4fb; }
+    .nav button.active { background: var(--soft); color: var(--accent); font-weight: 600; }
+    .badge { background: var(--accent); color: #fff; border-radius: 99px; min-width: 18px; text-align: center; font-size: 11px; padding: 1px 6px; }
+    .main { flex: 1; min-width: 0; padding: 20px 24px 48px; }
+    .menu-btn { display: inline-flex; align-items: center; }
+    .overlay { display: none; }
+    @media (min-width: 861px) {
+      .app-shell.nav-closed .sidebar { width: 0; flex-basis: 0; padding: 0; border-right: 0; overflow: hidden; }
+    }
+    .pagehead { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+    h2 { margin: 0 0 10px; font-size: 15px; }
+    .lede, .hint, .muted { color: var(--muted); }
+    .lede { margin: 4px 0 0; }
+    .actions, .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .toolbar { margin-bottom: 12px; }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .filters { flex-wrap: nowrap; }
+    .filters input, .filters select { width: auto; flex: 1 1 0; min-width: 0; }
+    .filters button { flex: 0 0 auto; }
+    .app-shell:has(.assign-layout) { height: 100vh; overflow: hidden; }
+    .app-shell:has(.assign-layout) .workspace,
+    .app-shell:has(.assign-layout) .main { min-height: 0; overflow: hidden; }
+    .app-shell:has(.assign-layout) .main { display: flex; flex-direction: column; padding-bottom: 12px; }
+    .app-shell:has(.assign-layout) .pagehead,
+    .app-shell:has(.assign-layout) .foot { flex: 0 0 auto; }
+    .assign-layout { display: flex; align-items: stretch; gap: 12px; flex: 1; min-height: 0; }
+    .assign-layout .wrap { flex: 1; min-width: 0; min-height: 0; max-height: none; overflow: auto; }
+    .assign-side { width: 200px; flex: 0 0 200px; min-height: 0; max-height: 100%; overflow-y: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 14px; }
+    .assign-side section + section { border-top: 1px solid var(--line); padding-top: 12px; }
+    .assign-side h2 { margin: 0; font-size: 13px; }
+    .assign-side .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .assign-side input, .assign-side select, .assign-side button { width: 100%; min-width: 0; }
+    .assign-side .row { display: flex; gap: 6px; }
+    .assign-side .row button { flex: 1; padding: 8px 6px; }
+    .assign-side .hint { margin: 0; font-size: 12px; }
+    button, .file { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 8px 12px; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.danger { color: var(--no); border-color: #e4c5cb; background: #fff; }
+    button:disabled { opacity: .55; cursor: default; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+    .stat { text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .stat b { display: block; font-size: 28px; color: var(--accent); font-weight: 600; }
+    .stat span { color: var(--muted); }
+    .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+    .bar-row { display: grid; grid-template-columns: 118px 1fr 28px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13px; }
+    .bar-row i { display: block; height: 8px; background: #ececf3; border-radius: 99px; overflow: hidden; }
+    .bar-row u { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+    .wrap { overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; max-height: 640px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
+    th { position: sticky; top: 0; background: #fff; color: var(--muted); font-size: 12px; }
+    th button { border: 0; background: transparent; color: inherit; padding: 0; font-weight: 600; }
+    tbody tr:hover td { background: #faf9fc; }
+    tbody tr.click td { cursor: pointer; }
+    .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+    .wide { grid-column: 1 / -1; }
+    label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 500; }
+    input, select, textarea { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-weight: 400; }
+    textarea { min-height: 78px; resize: vertical; }
+    input[readonly], input:disabled, select:disabled { background: var(--bg); color: var(--muted); }
+    .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 12px; }
+    .kv { display: grid; grid-template-columns: 160px 1fr; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
+    .kv span { color: var(--muted); }
+    .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .diff div { background: var(--bg); border-radius: 10px; padding: 12px; }
+    .diff .now { background: var(--soft); }
+    .photos { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+    .photo { width: 84px; height: 84px; border-radius: 10px; border: 1px dashed var(--line); display: flex; align-items: center; justify-content: center; text-align: center; padding: 6px; font-size: 12px; color: var(--muted); background: #fafafe; }
+    .photo.on { border-style: solid; background: var(--soft); color: var(--accent); font-weight: 600; }
+    .pill { display: inline-block; border-radius: 99px; padding: 2px 8px; font-size: 12px; font-weight: 600; }
+    .pill.wait { background: #fbf3df; color: var(--wait); }
+    .pill.ok { background: #e5f6ee; color: var(--ok); }
+    .pill.no { background: #fdecee; color: var(--no); }
+    .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+    .login { min-height: 100vh; display: grid; grid-template-columns: 1.1fr .9fr; }
+    .hero { background: var(--accent); color: #fff; padding: 64px 48px; display: flex; flex-direction: column; justify-content: center; }
+    .hero h1 { font-size: 42px; }
+    .hero p, .hero li { color: rgba(255,255,255,.88); }
+    .panel { display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
+    .panel form { width: min(400px, 100%); background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+    .panel h1 { font-size: 24px; margin-bottom: 6px; }
+    .switch { flex-direction: row; align-items: center; gap: 10px; color: var(--text); font-weight: 500; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .switch input { width: auto; }
+    .access-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .foot { color: var(--muted); font-size: 12px; margin-top: 18px; }
+    .modal { position: fixed; inset: 0; background: rgba(27,28,38,.45); display: flex; align-items: center; justify-content: center; z-index: 40; padding: 16px; }
+    .modal-card { width: min(440px, 100%); background: #fff; border-radius: 14px; padding: 20px; }
+    #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(12px); background: #1b1c26; color: #fff; padding: 12px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: .2s; z-index: 60; max-width: min(460px, calc(100% - 32px)); }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (max-width: 960px) {
+      .stats, .login, .split, .fields, .access-grid, .diff { grid-template-columns: 1fr; }
+      .login { display: block; }
+      .hero { padding: 32px 20px; }
+      .hero h1 { font-size: 32px; }
+    }
+    @media (max-width: 860px) {
+      .appbar { height: auto; flex-basis: auto; flex-wrap: wrap; padding: 8px 12px; }
+      .header-tools { width: 100%; margin-left: 0; flex-wrap: wrap; }
+      .ac-pick { width: min(230px, 100%); }
+      .sidebar { position: fixed; z-index: 45; top: 0; bottom: 0; left: 0; transform: translateX(-110%); transition: .2s; height: 100%; }
+      .sidebar.open { transform: none; }
+      .overlay { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 35; }
+      .main { padding: 14px; }
+      .filters { flex-wrap: wrap; }
+      .filters input, .filters select { flex: 1 1 160px; min-width: 140px; }
+      .assign-layout { flex-direction: column; }
+      .assign-side { width: 100%; flex: 0 0 46%; max-height: none; }
+      .assign-layout .wrap { flex: 1 1 54%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" role="status"></div>
+  <div id="app"></div>
+  <script src="store.js"></script>
+  <script>
+    if (!window.CVC) {
+      document.body.innerHTML = '<p style="font-family:sans-serif;padding:24px">Could not load store.js. Keep this file in the VoterApp folder and open index.html.</p>';
+    } else {
+      const PAGES = ['dashboard','constituency','booths','facilitators','agents','heads','castes','religions','professions','voters','assignments','approvals','access','import','audit'];
+      const NAV = [
+        { group: 'Overview', items: [['dashboard', 'Dashboard']] },
+        { group: 'Master data', items: [['constituency','Constituencies'],['booths','Polling booths'],['facilitators','Facilitators'],['agents','Polling agents'],['heads','Political heads'],['castes','Caste'],['religions','Religion'],['professions','Profession']] },
+        { group: 'Operations', items: [['voters','Voter roll'],['assignments','Assignments'],['approvals','Approvals'],['access','Field access'],['import','Import'],['audit','Audit log']] }
+      ];
+
+      let data = CVC.load();
+      let rendering = false;
+      const ui = {
+        authed: sessionStorage.getItem('cvc.admin') === '1',
+        email: sessionStorage.getItem('cvc.admin.email') || '',
+        page: sessionStorage.getItem('cvc.admin.page') || 'dashboard',
+        mode: 'list',
+        editId: null,
+        voterMode: 'list',
+        voterId: null,
+        search: '',
+        filters: { part: 'all', gender: 'all', facilitator: 'all' },
+        sortKey: 'sl',
+        sortDir: 1,
+        voterPage: 1,
+        pageSize: 8,
+        selected: {},
+        approvalId: null,
+        rejectId: null,
+        assignRole: 'facilitator',
+        bulkField: 'address',
+        importEntity: 'voters',
+        importPreview: null,
+        importError: '',
+        importName: '',
+        pendingPhotos: 0,
+        modal: null,
+        sidebar: false,
+        navOpen: sessionStorage.getItem('cvc.admin.nav') !== '0',
+        account: false,
+        ac: sessionStorage.getItem('cvc.admin.ac') || '1001'
+      };
+      if (PAGES.indexOf(ui.page) < 0) ui.page = 'dashboard';
+
+      const ENTITIES = {
+        booths: { title: 'Polling booths', one: 'booth', id: 'part', blurb: 'Parts and polling places in this constituency.', columns: [['part','Part'],['type','Type'],['name','Booth name'],['address','Address']], fields: [
+          { key: 'part', label: 'Part number', type: 'number', required: true, maxlen: 4 },
+          { key: 'type', label: 'Booth type', type: 'select', required: true, options: [['Main','Main'],['Aux','Auxiliary']] },
+          { key: 'name', label: 'Booth name', required: true, maxlen: 50 },
+          { key: 'address', label: 'Booth address', type: 'textarea', required: true, maxlen: 100 }
+        ]},
+        facilitators: peopleEntity('Facilitators', 'facilitator', 'People who update voter records from the phone.'),
+        agents: peopleEntity('Polling agents', 'polling agent', 'Agents linked to voters. They do not get a login in this version.'),
+        heads: peopleEntity('Political heads', 'political head', 'Area leaders linked to voters. They do not get a login in this version.'),
+        castes: lookupEntity('Caste', 'caste category'),
+        religions: lookupEntity('Religion', 'religion'),
+        professions: lookupEntity('Profession', 'profession')
+      };
+
+      function peopleEntity(title, one, blurb) {
+        return { title: title, one: one, id: 'code', person: true, blurb: blurb, columns: [['code','Code'],['name','Name'],['part','Part'],['phone','Phone'],['email','Email']], fields: [
+          { key: 'code', label: 'Code', type: 'number', required: true, maxlen: 3 },
+          { key: 'name', label: 'Name', required: true, maxlen: 50 },
+          { key: 'part', label: 'Part number', type: 'select-booth', required: true },
+          { key: 'address', label: 'Address', type: 'textarea', required: true, maxlen: 100 },
+          { key: 'phone', label: 'Phone', type: 'tel', required: true, maxlen: 10 },
+          { key: 'email', label: 'Email', type: 'email', required: true, maxlen: 25 }
+        ]};
+      }
+      function lookupEntity(title, one) {
+        return { title: title, one: one, id: 'code', lookup: true, blurb: 'Shared by every constituency.', columns: [['code','Code'],['name','Name']], fields: [
+          { key: 'code', label: 'Code', type: 'number', required: true, maxlen: 3 },
+          { key: 'name', label: 'Name', required: true, maxlen: 50 }
+        ]};
+      }
+
+      function esc(value) {
+        return String(value ?? '').replace(/[&<>"]/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
+        });
+      }
+      function flash(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        clearTimeout(flash.timer);
+        flash.timer = setTimeout(function () { toast.classList.remove('show'); }, 2800);
+      }
+      function typeLabel(type) { return type === 'Aux' ? 'Auxiliary' : (type || '—'); }
+      function genderLabel(gender) { return { M: 'Male', F: 'Female', T: 'Transgender' }[gender] || gender || '—'; }
+      function opts(pairs, current) {
+        return pairs.map(function (pair) {
+          return '<option value="' + esc(pair[0]) + '"' + (String(pair[0]) === String(current) ? ' selected' : '') + '>' + esc(pair[1]) + '</option>';
+        }).join('');
+      }
+      function ac() {
+        return data.constituencies.find(function (item) { return item.code === ui.ac; }) || data.constituencies[0];
+      }
+      function ensureAc() {
+        if (!data.constituencies.some(function (item) { return item.code === ui.ac; })) ui.ac = data.constituencies[0].code;
+      }
+      function scopedRows(key) {
+        if (key === 'castes' || key === 'religions' || key === 'professions') return data[key];
+        const code = ac().code;
+        return data[key].filter(function (row) { return row.constituency === code; });
+      }
+      function boothsHere() { return scopedRows('booths'); }
+      function matchRow(item, cfg, id) {
+        if (cfg.lookup) return String(item[cfg.id]) === String(id);
+        return item.constituency === ac().code && String(item[cfg.id]) === String(id);
+      }
+      function approvalsHere() {
+        const code = ac().code;
+        return data.approvals.filter(function (item) {
+          const voter = data.voters.find(function (entry) { return entry.id === item.voterId; });
+          return voter && voter.constituency === code;
+        });
+      }
+      function personList(role) {
+        if (role === 'agent') return scopedRows('agents');
+        if (role === 'head') return scopedRows('heads');
+        return scopedRows('facilitators');
+      }
+      function personLabel(role, code) {
+        if (!code) return 'Unassigned';
+        const person = personList(role).find(function (item) { return item.code === code; });
+        return person ? person.code + ' · ' + person.name : code;
+      }
+      function shortName(list, code) {
+        if (!code) return 'Unassigned';
+        const person = list.find(function (item) { return item.code === code && (!item.constituency || item.constituency === ac().code); });
+        return person ? person.name : code;
+      }
+      function boothByPart(part) { return boothsHere().find(function (booth) { return booth.part === String(part); }); }
+      function switchAc(code, page) {
+        ui.ac = code;
+        sessionStorage.setItem('cvc.admin.ac', code);
+        if (page) ui.page = page;
+        ui.mode = 'list';
+        ui.editId = null;
+        ui.voterMode = 'list';
+        ui.voterId = null;
+        ui.search = '';
+        ui.filters = { part: 'all', gender: 'all', facilitator: 'all' };
+        ui.voterPage = 1;
+        ui.approvalId = null;
+        ui.rejectId = null;
+        ui.selected = {};
+        ui.pendingPhotos = 0;
+        render({ scroll: 'top' });
+      }
+      function pendingFor(voterId) { return data.approvals.filter(function (item) { return item.voterId === voterId && item.status === 'pending'; }); }
+      function selectedIds() { return Object.keys(ui.selected).filter(function (id) { return ui.selected[id]; }); }
+      function photoTiles(count, max) {
+        let html = '';
+        for (let i = 0; i < max; i++) html += '<div class="photo' + (i < count ? ' on' : '') + '">' + (i < count ? 'On file' : 'Empty') + '</div>';
+        return html;
+      }
+      function downloadCsv(filename, rows) {
+        const csv = rows.map(function (row) {
+          return row.map(function (cell) { return '"' + String(cell ?? '').replace(/"/g, '""') + '"'; }).join(',');
+        }).join('\n');
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+        link.download = filename;
+        link.click();
+      }
+      function pageTitle() {
+        if (ui.page === 'constituency' && ui.mode === 'form') return ui.editId ? 'Edit constituency' : 'Add constituency';
+        if (ui.page === 'voters' && ui.voterMode === 'detail') return 'Voter profile';
+        if (ui.page === 'voters' && ui.voterMode === 'edit') return ui.voterId ? 'Edit voter' : 'Add voter';
+        if (ui.mode === 'form' && ENTITIES[ui.page]) return (ui.editId ? 'Edit ' : 'Add ') + ENTITIES[ui.page].one;
+        if (ENTITIES[ui.page]) return ENTITIES[ui.page].title;
+        return { dashboard: 'Dashboard', constituency: 'Constituencies', voters: 'Voter roll', approvals: 'Approvals', assignments: 'Assignments', access: 'Field access', import: 'Import', audit: 'Audit log' }[ui.page] || 'Console';
+      }
+      function head(title, lede, actions) {
+        return '<div class="pagehead"><div><h1>' + title + '</h1>' + (lede ? '<p class="lede">' + lede + '</p>' : '') + '</div><div class="actions">' + (actions || '') + '</div></div>';
+      }
+
+      function go(page) {
+        ui.page = page;
+        ui.mode = 'list';
+        ui.editId = null;
+        ui.voterMode = 'list';
+        ui.voterId = null;
+        ui.search = '';
+        ui.filters = { part: 'all', gender: 'all', facilitator: 'all' };
+        ui.voterPage = 1;
+        ui.sortKey = 'sl';
+        ui.sortDir = 1;
+        ui.approvalId = null;
+        ui.rejectId = null;
+        ui.modal = null;
+        ui.sidebar = false;
+        ui.pendingPhotos = 0;
+        ui.selected = {};
+        render({ scroll: 'top' });
+      }
+
+      function render(options) {
+        if (rendering) return;
+        rendering = true;
+        const keep = options && options.scroll === 'keep';
+        const y = keep ? window.scrollY : 0;
+        const active = document.activeElement;
+        const focusId = active && active.id ? active.id : '';
+        const caret = active && typeof active.selectionStart === 'number' ? active.selectionStart : null;
+        ensureAc();
+        document.title = (ui.authed ? pageTitle() : 'Sign in') + ' · Voter console';
+        if (ui.authed) sessionStorage.setItem('cvc.admin.page', ui.page);
+        document.getElementById('app').innerHTML = ui.authed ? shell() : loginView();
+        if (focusId) {
+          const field = document.getElementById(focusId);
+          if (field) {
+            field.focus();
+            if (caret != null && field.setSelectionRange) {
+              const pos = Math.min(caret, field.value.length);
+              try { field.setSelectionRange(pos, pos); } catch (error) {}
+            }
+          }
+        }
+        window.scrollTo(0, keep ? y : 0);
+        rendering = false;
+      }
+
+      function loginView() {
+        return '<div class="login"><section class="hero"><p>Assembly constituency</p><h1>Voter console</h1><p>Maintain the roll, booth staff, and updates sent from the field.</p><ul><li>Master data for booths, staff, and lookups</li><li>Voter profiles, photos, and assignment</li><li>Approve what facilitators send from the phone</li></ul></section><section class="panel"><form id="loginForm"><h1>Sign in</h1><p class="lede">One sign-in for every constituency</p><div class="fields" style="margin-top:16px"><label class="wide">Email<input name="email" type="email" autocomplete="username" placeholder="admin@example.com" required></label><label class="wide">Password<input name="password" type="password" autocomplete="current-password" placeholder="Enter a password" required></label></div><div class="actions" style="margin-top:16px"><button class="primary" type="submit">Sign in</button></div><p class="hint">Wireframe sign-in accepts any email and password.</p><p class="hint"><a href="index.html">All wireframes</a> · <a href="mobile.html" target="_blank" rel="noopener">Facilitator app</a></p></form></section></div>';
+      }
+
+      function shell() {
+        const pending = approvalsHere().filter(function (item) { return item.status === 'pending'; }).length;
+        const nav = NAV.map(function (group) {
+          return '<p>' + group.group + '</p>' + group.items.map(function (item) {
+            const badge = item[0] === 'approvals' && pending ? '<span class="badge">' + pending + '</span>' : '';
+            return '<button type="button" data-act="goto" data-page="' + item[0] + '" class="' + (ui.page === item[0] ? 'active' : '') + '"><span>' + item[1] + '</span>' + badge + '</button>';
+          }).join('');
+        }).join('');
+        const switcher = '<select class="ac-pick" data-act="switch-ac" aria-label="Constituency">' + data.constituencies.map(function (item) {
+          return '<option value="' + esc(item.code) + '"' + (item.code === ac().code ? ' selected' : '') + '>' + esc(item.code + ' · ' + item.name) + '</option>';
+        }).join('') + '</select>';
+        const initial = esc((ui.email || 'A').trim().charAt(0).toUpperCase());
+        const menuOpen = window.innerWidth <= 860 ? ui.sidebar : ui.navOpen;
+        const accountMenu = ui.account ? '<div class="account-menu" data-act="stop"><strong>' + esc(ui.email) + '</strong><span class="role">Admin</span><button type="button" data-act="logout">Log out</button></div>' : '';
+        return '<div class="app-shell' + (ui.navOpen ? '' : ' nav-closed') + '"><header class="appbar"><button class="menu-btn" type="button" data-act="menu" aria-expanded="' + (menuOpen ? 'true' : 'false') + '">' + (menuOpen ? 'Close' : 'Menu') + '</button><div class="logo"><i>V</i><span>Voter console</span></div><div class="header-tools">' + switcher + '<div class="account"><button type="button" class="avatar" data-act="account" aria-label="Account" aria-expanded="' + (ui.account ? 'true' : 'false') + '">' + initial + '</button>' + accountMenu + '</div></div></header><div class="workspace"><aside class="sidebar' + (ui.sidebar ? ' open' : '') + '"><nav class="nav">' + nav + '</nav></aside>' + (ui.sidebar ? '<div class="overlay" data-act="menu-close"></div>' : '') + '<div class="main">' + body() + '<p class="foot">Wireframe · sample records stay in this browser.</p></div></div></div>' + modalHtml();
+      }
+
+      function body() {
+        if (ui.page === 'dashboard') return viewDashboard();
+        if (ui.page === 'constituency') return ui.mode === 'form' ? viewConstituencyForm() : viewConstituency();
+        if (ui.page === 'voters') return ui.voterMode === 'list' ? viewVoters() : viewVoter();
+        if (ui.page === 'assignments') return viewAssignments();
+        if (ui.page === 'approvals') return viewApprovals();
+        if (ui.page === 'access') return viewAccess();
+        if (ui.page === 'import') return viewImport();
+        if (ui.page === 'audit') return viewAudit();
+        if (ENTITIES[ui.page]) return ui.mode === 'form' ? viewEntityForm() : viewEntityList();
+        return '<p>This page is not available.</p>';
+      }
+
+      function modalHtml() {
+        if (!ui.modal) return '';
+        if (ui.modal.kind === 'reset') {
+          return '<div class="modal" data-act="modal-close"><div class="modal-card" data-act="stop"><h2>Restore sample data?</h2><p>This replaces the roll, staff, approvals, and field access in this browser with the original sample.</p><div class="actions"><button type="button" data-act="modal-close">Cancel</button><button type="button" class="danger" data-act="reset-confirm">Restore sample</button></div></div></div>';
+        }
+        return '<div class="modal" data-act="modal-close"><div class="modal-card" data-act="stop"><h2>Delete this ' + esc(ui.modal.one) + '?</h2><p>' + esc(ui.modal.name) + ' will be removed from the sample data in this browser.</p><div class="actions"><button type="button" data-act="modal-close">Cancel</button><button type="button" class="danger" data-act="delete-confirm">Delete</button></div></div></div>';
+      }
+
+      function viewDashboard() {
+        const voters = scopedRows('voters');
+        const total = voters.length || 1;
+        const assigned = voters.filter(function (v) { return v.facilitator; }).length;
+        const photos = voters.filter(function (v) { return v.photoCount > 0; }).length;
+        const here = approvalsHere();
+        const pending = here.filter(function (a) { return a.status === 'pending'; }).length;
+        const count = function (fn) {
+          const map = {};
+          voters.forEach(function (voter) {
+            const key = fn(voter);
+            map[key] = (map[key] || 0) + 1;
+          });
+          return Object.keys(map).map(function (key) { return { label: key, n: map[key] }; });
+        };
+        const ageBand = function (age) {
+          if (!age) return 'Not set';
+          if (age < 30) return '18–29';
+          if (age < 45) return '30–44';
+          if (age < 60) return '45–59';
+          return '60+';
+        };
+        const bars = function (title, entries) {
+          const max = Math.max.apply(null, [1].concat(entries.map(function (entry) { return entry.n; })));
+          return '<section class="card"><h2>' + title + '</h2>' + entries.map(function (entry) {
+            return '<div class="bar-row"><span>' + esc(entry.label) + '</span><i><u style="width:' + (entry.n * 100 / max) + '%"></u></i><b>' + entry.n + '</b></div>';
+          }).join('') + '</section>';
+        };
+        const queue = here.filter(function (item) { return item.status === 'pending'; }).slice(0, 4).map(function (item) {
+          const voter = data.voters.find(function (v) { return v.id === item.voterId; });
+          return '<button type="button" data-act="open-approval" data-id="' + esc(item.id) + '">' + esc(voter ? voter.name : 'Voter') + ' · ' + esc(item.label) + '</button>';
+        }).join(' ') || '<p class="muted">Nothing is waiting.</p>';
+        return head('Dashboard', esc(ac().code) + ' · ' + esc(ac().name)) +
+          '<div class="stats"><button class="stat" type="button" data-act="goto" data-page="voters"><b>' + voters.length + '</b><span>Voters</span></button><button class="stat" type="button" data-act="goto" data-page="assignments"><b>' + Math.round(assigned * 100 / total) + '%</b><span>Assigned to a facilitator</span></button><button class="stat" type="button" data-act="goto" data-page="voters"><b>' + Math.round(photos * 100 / total) + '%</b><span>With a photo</span></button><button class="stat" type="button" data-act="goto" data-page="approvals"><b>' + pending + '</b><span>Pending approvals</span></button></div>' +
+          '<div class="charts">' +
+          bars('Voters by part', count(function (v) { return 'Part ' + (v.part || 'not set'); })) +
+          bars('Gender', count(function (v) { return genderLabel(v.gender); })) +
+          bars('Age groups', count(function (v) { return ageBand(Number(v.age)); })) +
+          bars('Occupation', count(function (v) { return v.profession || 'Not set'; })) +
+          bars('Facilitator workload', count(function (v) { return shortName(data.facilitators, v.facilitator); })) +
+          bars('Data completeness', [
+            { label: 'Address', n: voters.filter(function (v) { return v.address; }).length },
+            { label: 'Age', n: voters.filter(function (v) { return v.age; }).length },
+            { label: 'EPIC', n: voters.filter(function (v) { return v.epic; }).length },
+            { label: 'Photo', n: photos }
+          ]) +
+          bars('Approval status', [
+            { label: 'Pending', n: pending },
+            { label: 'Approved', n: here.filter(function (a) { return a.status === 'approved'; }).length },
+            { label: 'Rejected', n: here.filter(function (a) { return a.status === 'rejected'; }).length }
+          ]) +
+          '<section class="card"><h2>Waiting for you</h2><div class="actions">' + queue + '</div></section>' +
+          '<section class="card"><h2>Recent activity</h2>' + data.audit.slice(0, 6).map(function (item) {
+            return '<p><strong>' + esc(item.actor) + '</strong> · ' + esc(item.action) + '<br><span class="muted">' + esc(item.at) + '</span></p>';
+          }).join('') + '</section></div><p class="hint">Caste, religion, income, and party are kept off this dashboard.</p>';
+      }
+
+      function viewConstituency() {
+        const q = ui.search.trim().toLowerCase();
+        const rows = data.constituencies.filter(function (item) { return !q || (item.code + ' ' + item.name).toLowerCase().indexOf(q) >= 0; });
+        const bodyRows = rows.map(function (item) {
+          const booths = data.booths.filter(function (booth) { return booth.constituency === item.code; }).length;
+          const voters = data.voters.filter(function (voter) { return voter.constituency === item.code; }).length;
+          return '<tr class="click" data-open-ac="' + esc(item.code) + '"><td>' + esc(item.code) + '</td><td><strong>' + esc(item.name) + '</strong></td><td>' + booths + '</td><td>' + voters + '</td><td><button type="button" data-act="open-ac" data-code="' + esc(item.code) + '">Open</button> <button type="button" data-act="const-edit" data-code="' + esc(item.code) + '">Edit</button></td></tr>';
+        }).join('') || '<tr><td colspan="5">No constituencies match.</td></tr>';
+        return head('Constituencies', 'One admin can open every constituency. Choose one in the switcher, or open it here.', '<button type="button" class="primary" data-act="const-add">Add constituency</button>') +
+          '<div class="toolbar"><input id="q" data-act="search" placeholder="Search code or name" value="' + esc(ui.search) + '"></div>' +
+          '<div class="wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Booths</th><th>Voters</th><th></th></tr></thead><tbody>' + bodyRows + '</tbody></table></div>';
+      }
+
+      function viewConstituencyForm() {
+        const item = ui.editId ? data.constituencies.find(function (entry) { return entry.code === ui.editId; }) : { code: '', name: '' };
+        return head(ui.editId ? 'Edit constituency' : 'Add constituency', 'Booths, staff, and voters are kept inside this constituency.', '<button type="button" data-act="const-back">Back</button>') +
+          '<form id="constForm" class="card fields"><label>Constituency code<input name="code" maxlength="4" inputmode="numeric" required value="' + esc(item.code) + '"' + (ui.editId ? ' readonly' : '') + '></label><label>Name<input name="name" maxlength="25" required value="' + esc(item.name) + '"></label><div class="wide actions"><button class="primary" type="submit">Save constituency</button><button type="button" data-act="const-back">Cancel</button>' + (ui.editId ? '<button type="button" class="danger" data-act="const-delete">Delete</button>' : '') + '</div></form>';
+      }
+
+      function viewEntityList() {
+        const cfg = ENTITIES[ui.page];
+        const q = ui.search.trim().toLowerCase();
+        const source = cfg.lookup ? data[ui.page] : scopedRows(ui.page);
+        const rows = source.filter(function (row) { return !q || JSON.stringify(row).toLowerCase().indexOf(q) >= 0; });
+        const extraHead = cfg.person || ui.page === 'booths' ? '<th>' + (ui.page === 'booths' ? 'Voters' : 'Booth') + '</th>' : '';
+        const bodyRows = rows.map(function (row) {
+          const id = row[cfg.id];
+          let extra = '';
+          if (ui.page === 'booths') extra = '<td>' + scopedRows('voters').filter(function (v) { return v.part === row.part; }).length + '</td>';
+          if (cfg.person) {
+            const booth = boothByPart(row.part);
+            extra = '<td>' + esc(booth ? typeLabel(booth.type) + ' · ' + booth.name : '—') + '</td>';
+          }
+          return '<tr class="click" data-open-entity="' + esc(id) + '">' + cfg.columns.map(function (col) {
+            let value = row[col[0]];
+            if (col[0] === 'type') value = typeLabel(value);
+            return '<td>' + esc(value) + '</td>';
+          }).join('') + extra + '<td><button type="button" data-act="entity-open" data-id="' + esc(id) + '">Edit</button></td></tr>';
+        }).join('') || '<tr><td colspan="8">No records match.</td></tr>';
+        const scope = cfg.lookup ? 'Shared across every constituency. ' : esc(ac().code) + ' · ' + esc(ac().name) + '. ';
+        const countLabel = rows.length + (rows.length === 1 ? ' record. ' : ' records. ');
+        return head(cfg.title, scope + countLabel + cfg.blurb, '<button type="button" class="primary" data-act="entity-add">Add ' + esc(cfg.one) + '</button><button type="button" data-act="export-entity">Download CSV</button>') +
+          '<div class="toolbar"><input id="q" data-act="search" placeholder="Search this list" value="' + esc(ui.search) + '"></div>' +
+          '<div class="wrap"><table><thead><tr>' + cfg.columns.map(function (col) { return '<th>' + col[1] + '</th>'; }).join('') + extraHead + '<th></th></tr></thead><tbody>' + bodyRows + '</tbody></table></div>';
+      }
+
+      function viewEntityForm() {
+        const cfg = ENTITIES[ui.page];
+        const existing = ui.editId ? data[ui.page].find(function (row) { return matchRow(row, cfg, ui.editId); }) : null;
+        const row = existing || {};
+        const fields = cfg.fields.map(function (field) { return fieldHtml(cfg, field, row); }).join('');
+        const booth = boothByPart(row.part);
+        const intro = '<label>Constituency<input disabled value="' + esc(ac().code + ' · ' + ac().name) + '"></label>' +
+          (cfg.person ? '<label>Booth type<input id="boothTypeShow" disabled value="' + esc(booth ? typeLabel(booth.type) : '') + '"></label>' : '');
+        const photos = cfg.person ? '<div class="wide"><span class="hint">Photos</span><div class="photos">' + photoTiles(row.photoCount || 0, 2) + '</div><input type="file" accept="image/*" multiple data-act="photos" data-existing="' + (row.photoCount || 0) + '" data-max="2"><p class="hint" id="photoNote">Up to 2 photos. ' + (ui.pendingPhotos ? ui.pendingPhotos + ' new photo(s) will be saved.' : '') + '</p></div>' : '';
+        const remove = existing ? '<button type="button" class="danger" data-act="delete-ask">Delete</button>' : '';
+        return head((existing ? 'Edit ' : 'Add ') + cfg.one, cfg.blurb, '<button type="button" data-act="entity-back">Back</button>') +
+          '<form id="entityForm" class="card fields">' + intro + fields + photos + '<div class="wide actions"><button class="primary" type="submit">Save</button><button type="button" data-act="entity-back">Cancel</button>' + remove + '</div></form>';
+      }
+
+      function fieldHtml(cfg, field, row) {
+        const value = row[field.key] ?? '';
+        const locked = ui.editId && field.key === cfg.id;
+        let control = '';
+        if (field.type === 'textarea') control = '<textarea name="' + field.key + '" maxlength="' + (field.maxlen || 200) + '"' + (field.required ? ' required' : '') + '>' + esc(value) + '</textarea>';
+        else if (field.type === 'select') control = '<select name="' + field.key + '" required>' + opts(field.options, value || field.options[0][0]) + '</select>';
+        else if (field.type === 'select-booth') control = '<select name="part" data-act="part-pick" required>' + opts([['', 'Select part']].concat(boothsHere().map(function (booth) { return [booth.part, 'Part ' + booth.part + ' · ' + booth.name]; })), value) + '</select>';
+        else control = '<input name="' + field.key + '" type="' + (field.type === 'email' ? 'email' : 'text') + '" inputmode="' + (field.type === 'number' || field.type === 'tel' ? 'numeric' : 'text') + '" maxlength="' + (field.maxlen || 80) + '" value="' + esc(value) + '"' + (field.required ? ' required' : '') + (locked ? ' readonly' : '') + '>';
+        const wide = field.type === 'textarea' ? ' wide' : '';
+        return '<label class="' + wide + '">' + esc(field.label) + (locked ? ' <em class="hint">Fixed</em>' : '') + control + '</label>';
+      }
+
+      function filteredVoters() {
+        const q = ui.search.trim().toLowerCase();
+        return scopedRows('voters').filter(function (voter) {
+          if (ui.filters.part !== 'all' && voter.part !== ui.filters.part) return false;
+          if (ui.filters.gender !== 'all' && voter.gender !== ui.filters.gender) return false;
+          if (ui.filters.facilitator === 'none' && voter.facilitator) return false;
+          if (ui.filters.facilitator !== 'all' && ui.filters.facilitator !== 'none' && voter.facilitator !== ui.filters.facilitator) return false;
+          if (!q) return true;
+          return [voter.name, voter.epic, voter.sl, voter.address].join(' ').toLowerCase().indexOf(q) >= 0;
+        }).sort(function (a, b) {
+          const key = ui.sortKey;
+          const dir = ui.sortDir;
+          if (key === 'sl' || key === 'age' || key === 'part') return (Number(a[key]) - Number(b[key])) * dir;
+          return String(a[key] || '').localeCompare(String(b[key] || ''), undefined, { numeric: true }) * dir;
+        });
+      }
+
+      function viewVoters() {
+        const rows = filteredVoters();
+        const pages = Math.max(1, Math.ceil(rows.length / ui.pageSize));
+        if (ui.voterPage > pages) ui.voterPage = pages;
+        const slice = rows.slice((ui.voterPage - 1) * ui.pageSize, ui.voterPage * ui.pageSize);
+        const arrow = function (key) { return ui.sortKey === key ? (ui.sortDir > 0 ? ' ▲' : ' ▼') : ''; };
+        const th = function (key, label) { return '<th><button type="button" data-act="sort" data-key="' + key + '">' + label + arrow(key) + '</button></th>'; };
+        const partFilter = [['all', 'All parts']].concat(boothsHere().map(function (booth) { return [booth.part, 'Part ' + booth.part]; }));
+        const facFilter = [['all', 'All facilitators'], ['none', 'Unassigned']].concat(personList('facilitator').map(function (person) { return [person.code, person.name]; }));
+        const table = slice.map(function (voter) {
+          const waiting = pendingFor(voter.id).length;
+          return '<tr class="click" data-open-voter="' + voter.id + '"><td>' + voter.sl + '</td><td><strong>' + esc(voter.name) + '</strong></td><td>' + esc(voter.epic) + '</td><td>' + esc(genderLabel(voter.gender)) + '</td><td>' + esc(voter.age) + '</td><td>' + esc(voter.part) + '</td><td>' + esc(shortName(data.facilitators, voter.facilitator)) + '</td><td>' + (voter.photoCount || 0) + '</td><td>' + (waiting ? '<span class="pill wait">' + waiting + ' pending</span>' : '—') + '</td></tr>';
+        }).join('') || '<tr><td colspan="9">No voters match.</td></tr>';
+        const pager = '<div class="pager"><span class="muted">' + rows.length + ' voters</span><div class="actions">' + Array.from({ length: pages }, function (_, i) {
+          return '<button type="button" data-act="page" data-n="' + (i + 1) + '" class="' + (ui.voterPage === i + 1 ? 'primary' : '') + '">' + (i + 1) + '</button>';
+        }).join('') + '</div></div>';
+        return head('Voter roll', esc(ac().code) + ' · ' + esc(ac().name) + '. Search and open a voter to see the full profile.', '<button type="button" class="primary" data-act="voter-add">Add voter</button><button type="button" data-act="export-voters">Download CSV</button>') +
+          '<div class="toolbar filters"><input id="q" data-act="search" placeholder="Name, EPIC, or serial" value="' + esc(ui.search) + '"><select data-act="filter" data-key="part">' + opts(partFilter, ui.filters.part) + '</select><select data-act="filter" data-key="gender">' + opts([['all','All genders'],['F','Female'],['M','Male'],['T','Transgender']], ui.filters.gender) + '</select><select data-act="filter" data-key="facilitator">' + opts(facFilter, ui.filters.facilitator) + '</select><button type="button" data-act="clear-filters">Clear</button></div>' +
+          '<div class="wrap"><table><thead><tr>' + th('sl','Sl') + th('name','Name') + th('epic','EPIC') + th('gender','Gender') + th('age','Age') + th('part','Part') + '<th>Facilitator</th><th>Photos</th><th>Updates</th></tr></thead><tbody>' + table + '</tbody></table></div>' + (pages > 1 ? pager : '<p class="hint">' + rows.length + ' voters</p>');
+      }
+
+      function blankVoter() {
+        return { id: '', sl: data.voters.length + 1, aadhaar: '', epic: '', name: '', father: '', husband: '', gender: 'F', age: '', address: '', photoCount: 0, caste: data.castes[0] ? data.castes[0].name : '', religion: data.religions[0] ? data.religions[0].name : '', income: 'Not recorded', party: 'Not recorded', facilities: 'Not recorded', part: boothsHere()[0] ? boothsHere()[0].part : '', boothType: boothsHere()[0] ? boothsHere()[0].type : '', constituency: ac().code, facilitator: '', agent: '', head: '', profession: data.professions[0] ? data.professions[0].name : '' };
+      }
+      function currentVoter() {
+        return data.voters.find(function (voter) { return voter.id === ui.voterId; }) || blankVoter();
+      }
+
+      function viewVoter() {
+        const voter = currentVoter();
+        if (ui.voterMode === 'edit') return voterForm(voter);
+        const waiting = pendingFor(voter.id);
+        const banner = waiting.length ? '<div class="card"><strong>' + waiting.length + ' update(s) waiting.</strong> <button type="button" data-act="goto" data-page="approvals">Review approvals</button><ul>' + waiting.map(function (item) { return '<li>' + esc(item.label) + ': ' + esc(item.from || 'Empty') + ' → ' + esc(item.to || 'Empty') + '</li>'; }).join('') + '</ul></div>' : '';
+        const block = function (title, rows) {
+          return '<section class="card"><h2>' + title + '</h2>' + rows.map(function (row) { return '<div class="kv"><span>' + row[0] + '</span><b>' + esc(row[1] || '—') + '</b></div>'; }).join('') + '</section>';
+        };
+        return head(voter.name || 'Voter', esc(voter.epic) + ' · Serial ' + esc(voter.sl), '<button type="button" class="primary" data-act="voter-edit">Edit voter</button><button type="button" data-act="voter-back">Back to roll</button>') +
+          banner + '<div class="split">' +
+          block('Identity', [['Name', voter.name], ["Father's name", voter.father], ["Husband's name", voter.husband], ['Gender', genderLabel(voter.gender)], ['Age', voter.age], ['Aadhaar', voter.aadhaar], ['EPIC', voter.epic]]) +
+          '<div>' + block('Address', [['Address', voter.address]]) + block('Booth and people', [['Part', voter.part], ['Booth type', typeLabel(voter.boothType)], ['Facilitator', personLabel('facilitator', voter.facilitator)], ['Polling agent', personLabel('agent', voter.agent)], ['Political head', personLabel('head', voter.head)]]) + '</div></div>' +
+          block('Profile', [['Caste', voter.caste], ['Religion', voter.religion], ['Profession', voter.profession], ['Income', voter.income], ['Fixed party', voter.party], ['Govt facilities', voter.facilities]]) +
+          '<section class="card"><h2>Photos</h2><div class="photos">' + photoTiles(voter.photoCount || 0, 3) + '</div><p class="hint">Facilitators upload these from the phone when photo access is on.</p></section>';
+      }
+
+      function voterForm(voter) {
+        const isNew = !voter.id;
+        const names = function (list, includeBlank) {
+          const pairs = includeBlank ? [['', 'Unassigned']] : [];
+          list.forEach(function (item) { pairs.push([item.name, item.name]); });
+          return pairs;
+        };
+        const booth = boothByPart(voter.part);
+        const input = function (name, label, value, attrs) {
+          return '<label>' + label + '<input name="' + name + '" value="' + esc(value ?? '') + '" ' + (attrs || '') + '></label>';
+        };
+        return head(isNew ? 'Add voter' : 'Edit voter', 'Admin edits are saved directly. Facilitators still need approval.', '<button type="button" data-act="voter-edit-back">Back</button>') +
+          '<form id="voterForm"><section class="card"><h2>Identity</h2><div class="fields">' +
+          input('sl', 'Serial number', voter.sl, 'inputmode="numeric" required') +
+          input('name', 'Name', voter.name, 'maxlength="50" required') +
+          input('father', "Father's name", voter.father, 'maxlength="50"') +
+          input('husband', "Husband's name", voter.husband, 'maxlength="50"') +
+          '<label>Gender<select name="gender">' + opts([['F','Female'],['M','Male'],['T','Transgender']], voter.gender) + '</select></label>' +
+          input('age', 'Age', voter.age, 'inputmode="numeric" required') +
+          input('aadhaar', 'Aadhaar', voter.aadhaar, 'maxlength="14" required') +
+          '<p class="hint wide">A 12-digit Aadhaar is stored masked, last 4 digits only.</p>' +
+          input('epic', 'EPIC', voter.epic, 'maxlength="10" required') +
+          '</div></section><section class="card"><h2>Address</h2><label>Address<textarea name="address" maxlength="100">' + esc(voter.address || '') + '</textarea></label></section>' +
+          '<section class="card"><h2>Booth and people</h2><div class="fields"><label>Part<select name="part" data-act="part-pick" required>' + opts(boothsHere().map(function (item) { return [item.part, 'Part ' + item.part + ' · ' + item.name]; }), voter.part) + '</select></label><label>Booth type<input id="boothTypeShow" disabled value="' + esc(booth ? typeLabel(booth.type) : '') + '"></label><label>Facilitator<select name="facilitator">' + opts([['', 'Unassigned']].concat(personList('facilitator').map(function (p) { return [p.code, p.code + ' · ' + p.name]; })), voter.facilitator) + '</select></label><label>Polling agent<select name="agent">' + opts([['', 'Unassigned']].concat(personList('agent').map(function (p) { return [p.code, p.code + ' · ' + p.name]; })), voter.agent) + '</select></label><label>Political head<select name="head">' + opts([['', 'Unassigned']].concat(personList('head').map(function (p) { return [p.code, p.code + ' · ' + p.name]; })), voter.head) + '</select></label></div></section>' +
+          '<section class="card"><h2>Profile</h2><div class="fields"><label>Caste<select name="caste">' + opts(names(data.castes), voter.caste) + '</select></label><label>Religion<select name="religion">' + opts(names(data.religions), voter.religion) + '</select></label><label>Profession<select name="profession">' + opts(names(data.professions), voter.profession) + '</select></label><label>Income<select name="income">' + opts(data.options.income.map(function (item) { return [item, item]; }), voter.income) + '</select></label><label>Fixed party<select name="party">' + opts(data.options.party.map(function (item) { return [item, item]; }), voter.party) + '</select></label><label>Govt facilities<select name="facilities">' + opts(data.options.facilities.map(function (item) { return [item, item]; }), voter.facilities) + '</select></label></div></section>' +
+          '<section class="card"><h2>Photos</h2><div class="photos">' + photoTiles(voter.photoCount || 0, 3) + '</div><input type="file" accept="image/*" multiple data-act="photos" data-existing="' + (voter.photoCount || 0) + '" data-max="3"><p class="hint" id="photoNote">Up to 3 photos. ' + (ui.pendingPhotos ? ui.pendingPhotos + ' new photo(s) will be saved.' : '') + '</p><div class="actions"><button class="primary" type="submit">Save voter</button><button type="button" data-act="voter-edit-back">Cancel</button>' + (isNew ? '' : '<button type="button" class="danger" data-act="delete-voter-ask">Delete voter</button>') + '</div></section></form>';
+      }
+
+      function viewAssignments() {
+        const q = ui.search.trim().toLowerCase();
+        const rows = scopedRows('voters').filter(function (voter) {
+          if (ui.filters.part !== 'all' && voter.part !== ui.filters.part) return false;
+          if (!q) return true;
+          return [voter.name, voter.epic, voter.sl].join(' ').toLowerCase().indexOf(q) >= 0;
+        });
+        const list = personList(ui.assignRole);
+        const bodyRows = rows.map(function (voter) {
+          return '<tr><td><input type="checkbox" data-act="tick" data-id="' + voter.id + '"' + (ui.selected[voter.id] ? ' checked' : '') + '></td><td>' + voter.sl + '</td><td>' + esc(voter.name) + '</td><td>' + esc(voter.epic) + '</td><td>' + esc(voter.part) + '</td><td>' + esc(shortName(data.facilitators, voter.facilitator)) + '</td><td>' + esc(shortName(data.agents, voter.agent)) + '</td><td>' + esc(shortName(data.heads, voter.head)) + '</td></tr>';
+        }).join('') || '<tr><td colspan="8">No voters match.</td></tr>';
+        const side = '<aside class="assign-side">' +
+          '<section><h2>Find</h2><div class="stack"><input id="q" data-act="search" placeholder="Name, EPIC, or serial" value="' + esc(ui.search) + '"><select data-act="filter" data-key="part">' + opts([['all','All parts']].concat(boothsHere().map(function (booth) { return [booth.part, 'Part ' + booth.part]; })), ui.filters.part) + '</select><div class="row"><button type="button" data-act="select-shown">Select all</button><button type="button" data-act="select-none">Clear</button></div><p class="hint" id="selCount">' + selectedIds().length + ' selected</p></div></section>' +
+          '<section><h2>Assign</h2><div class="stack"><label>Role<select id="assignRole" data-act="assign-role">' + opts([['facilitator','Facilitator'],['agent','Polling agent'],['head','Political head']], ui.assignRole) + '</select></label><label>Person<select id="who">' + opts([['', 'Unassigned']].concat(list.map(function (p) { return [p.code, p.code + ' · ' + p.name]; })), '') + '</select></label><button type="button" class="primary" data-act="assign">Assign selected</button></div></section>' +
+          '<section><h2>Update</h2><div class="stack"><label>Field<select id="bulkField">' + opts([['address','Address'],['part','Part number'],['profession','Profession'],['caste','Caste'],['religion','Religion'],['income','Income'],['party','Fixed party'],['facilities','Govt facilities']], ui.bulkField) + '</select></label><input id="bulkValue" placeholder="New value"><button type="button" data-act="bulk">Update selected</button><p class="hint">Use an existing part, caste, religion, or profession.</p></div></section></aside>';
+        return head('Assignments', 'Voters and staff in ' + esc(ac().code) + ' · ' + esc(ac().name) + '.') +
+          '<div class="assign-layout"><div class="wrap"><table><thead><tr><th></th><th>Sl</th><th>Name</th><th>EPIC</th><th>Part</th><th>Facilitator</th><th>Agent</th><th>Head</th></tr></thead><tbody>' + bodyRows + '</tbody></table></div>' + side + '</div>';
+      }
+
+      function viewApprovals() {
+        const here = approvalsHere();
+        const pending = here.filter(function (item) { return item.status === 'pending'; });
+        const decided = here.filter(function (item) { return item.status !== 'pending'; }).slice(0, 8);
+        const open = here.find(function (item) { return item.id === ui.approvalId && item.status === 'pending'; });
+        let detail = '';
+        if (open) {
+          const voter = data.voters.find(function (item) { return item.id === open.voterId; });
+          detail = '<section class="card"><h2>' + esc(voter ? voter.name : 'Voter') + ' · ' + esc(open.label) + '</h2><p class="hint">From ' + esc(open.by) + ' · ' + esc(open.at) + '</p><div class="diff"><div><span class="hint">Current</span><p>' + esc(open.from || 'Empty') + '</p></div><div class="now"><span class="hint">Proposed</span><p><strong>' + esc(open.to || 'Empty') + '</strong></p></div></div>' +
+            (ui.rejectId === open.id ? '<form id="rejectForm" style="margin-top:12px"><input type="hidden" name="approvalId" value="' + esc(open.id) + '"><label>Reason<textarea name="reason" id="reason" required placeholder="Tell the facilitator what to correct"></textarea></label><div class="actions" style="margin-top:8px"><button class="danger" type="submit">Reject update</button><button type="button" data-act="reject-cancel">Cancel</button></div></form>' : '<div class="actions" style="margin-top:12px"><button type="button" class="primary" data-act="approve" data-id="' + esc(open.id) + '">Approve</button><button type="button" class="danger" data-act="reject-start" data-id="' + esc(open.id) + '">Reject</button><button type="button" data-act="open-voter" data-id="' + esc(open.voterId) + '">View voter</button></div>') +
+            '</section>';
+        }
+        const row = function (item) {
+          const voter = data.voters.find(function (v) { return v.id === item.voterId; });
+          const pill = item.status === 'pending' ? '<span class="pill wait">Pending</span>' : item.status === 'approved' ? '<span class="pill ok">Approved</span>' : '<span class="pill no">Rejected</span>';
+          return '<tr class="click" data-open-approval="' + esc(item.id) + '"><td>' + esc(voter ? voter.name : '—') + '</td><td>' + esc(item.label) + '</td><td>' + esc(item.from || 'Empty') + '</td><td><strong>' + esc(item.to || 'Empty') + '</strong></td><td>' + esc(item.by) + '</td><td>' + pill + '</td></tr>';
+        };
+        return head('Approvals', pending.length + ' update(s) waiting in ' + esc(ac().code) + ' · ' + esc(ac().name) + '.') + detail +
+          '<div class="wrap"><table><thead><tr><th>Voter</th><th>Field</th><th>Current</th><th>Proposed</th><th>From</th><th>Status</th></tr></thead><tbody>' +
+          (pending.map(row).join('') || '<tr><td colspan="6">No updates are waiting.</td></tr>') + '</tbody></table></div>' +
+          '<h2 style="margin-top:18px">Recent decisions</h2><div class="wrap"><table><thead><tr><th>Voter</th><th>Field</th><th>Current</th><th>Proposed</th><th>From</th><th>Status</th></tr></thead><tbody>' +
+          (decided.map(row).join('') || '<tr><td colspan="6">No decisions yet.</td></tr>') + '</tbody></table></div>';
+      }
+
+      function viewAccess() {
+        const groups = [];
+        CVC.FIELDS.forEach(function (field) {
+          let group = groups.find(function (item) { return item.name === field.group; });
+          if (!group) { group = { name: field.group, fields: [] }; groups.push(group); }
+          group.fields.push(field);
+        });
+        return head('Field access', 'One policy for every constituency. Facilitators can change only the fields you turn on.') +
+          '<form id="accessForm" class="access-grid">' + groups.map(function (group) {
+            return '<section class="card"><h2>' + esc(group.name) + '</h2>' + group.fields.map(function (field) {
+              return '<label class="switch"><input type="checkbox" name="' + field.key + '"' + (data.fieldAccess[field.key] ? ' checked' : '') + '> ' + esc(field.label) + '</label>';
+            }).join('') + '</section>';
+          }).join('') + '<div class="wide"><button class="primary" type="submit">Save field access</button></div></form>';
+      }
+
+      function viewImport() {
+        const templates = {
+          voters: ['Sl','EPIC','Name','Father','Husband','Gender','Age','Address','Part','Facilitator','Agent','Head','Caste','Religion','Profession','Income','Party','Facilities'],
+          booths: ['Part','Type','Name','Address'],
+          facilitators: ['Code','Name','Part','Address','Phone','Email'],
+          agents: ['Code','Name','Part','Address','Phone','Email'],
+          heads: ['Code','Name','Part','Address','Phone','Email'],
+          castes: ['Code','Name'], religions: ['Code','Name'], professions: ['Code','Name']
+        };
+        const headers = templates[ui.importEntity];
+        let preview = '';
+        if (ui.importPreview) {
+          const cols = ui.importPreview[0] ? Object.keys(ui.importPreview[0]).filter(function (key) { return key.charAt(0) !== '_'; }) : [];
+          preview = '<div class="wrap"><table><thead><tr>' + cols.map(function (col) { return '<th>' + esc(col) + '</th>'; }).join('') + '<th>Check</th></tr></thead><tbody>' +
+            ui.importPreview.slice(0, 8).map(function (row) {
+              return '<tr>' + cols.map(function (col) { return '<td>' + esc(row[col]) + '</td>'; }).join('') + '<td>' + esc(row._error || 'Ready') + '</td></tr>';
+            }).join('') + '</tbody></table></div><p class="hint">' + ui.importPreview.length + ' row(s)' + (ui.importName ? ' from ' + esc(ui.importName) : '') + '.</p><button type="button" class="primary" data-act="import-commit">Import rows</button>';
+        }
+        return head('Import', 'Booths, staff, and voters are added to ' + esc(ac().code) + ' · ' + esc(ac().name) + '. Caste, religion, and profession stay shared.') +
+          '<section class="card"><div class="toolbar"><label>Dataset<select data-act="import-entity">' + opts([['voters','Voters'],['booths','Polling booths'],['facilitators','Facilitators'],['agents','Polling agents'],['heads','Political heads'],['castes','Caste'],['religions','Religion'],['professions','Profession']], ui.importEntity) + '</select></label><button type="button" data-act="template">Download template</button><button type="button" data-act="import-sample">Preview sample rows</button></div><p class="hint">Expected columns: ' + esc(headers.join(', ')) + '</p><input type="file" accept=".csv,text/csv" data-act="csv"><p class="hint">Simple CSV, without commas inside a value. ' + esc(ui.importError) + '</p></section>' + preview;
+      }
+
+      function viewAudit() {
+        const q = ui.search.trim().toLowerCase();
+        const rows = data.audit.filter(function (item) { return !q || (item.actor + ' ' + item.action).toLowerCase().indexOf(q) >= 0; });
+        return head('Audit log', 'Activity across every constituency.', '<button type="button" class="danger" data-act="reset-ask">Restore sample data</button>') +
+          '<div class="toolbar"><input id="q" data-act="search" placeholder="Search activity" value="' + esc(ui.search) + '"></div>' +
+          '<div class="wrap"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>' +
+          (rows.map(function (item) { return '<tr><td>' + esc(item.at) + '</td><td>' + esc(item.actor) + '</td><td>' + esc(item.action) + '</td></tr>'; }).join('') || '<tr><td colspan="3">No activity matches.</td></tr>') +
+          '</tbody></table></div>';
+      }
+
+      function onLogin(form) {
+        const email = String(form.get('email') || '').trim();
+        const password = String(form.get('password') || '');
+        if (!email || !password) return flash('Enter email and password.');
+        ui.authed = true;
+        ui.email = email;
+        sessionStorage.setItem('cvc.admin', '1');
+        sessionStorage.setItem('cvc.admin.email', email);
+        ui.page = 'dashboard';
+        render({ scroll: 'top' });
+      }
+
+      function saveConstituency(form) {
+        const code = String(form.get('code') || '').trim();
+        const name = String(form.get('name') || '').trim();
+        if (!/^\d{4}$/.test(code)) return flash('Constituency code should be 4 digits.');
+        if (!name || name.length > 25) return flash('Enter a constituency name of 25 characters or fewer.');
+        if (data.constituencies.some(function (item) { return item.code === code && item.code !== ui.editId; })) return flash('That constituency code already exists.');
+        if (ui.editId) {
+          const current = data.constituencies.find(function (item) { return item.code === ui.editId; });
+          if (current) current.name = name;
+          CVC.addAudit(data, 'Admin', 'Updated constituency ' + code + ' to ' + name + '.');
+        } else {
+          data.constituencies.push({ code: code, name: name });
+          CVC.addAudit(data, 'Admin', 'Added constituency ' + code + ' · ' + name + '.');
+          ui.ac = code;
+          sessionStorage.setItem('cvc.admin.ac', code);
+        }
+        ui.mode = 'list';
+        ui.editId = null;
+        CVC.save(data);
+        flash('Constituency saved.');
+        render({ scroll: 'top' });
+      }
+
+      function onEntitySave(form) {
+        const key = ui.page;
+        const cfg = ENTITIES[key];
+        const row = {};
+        for (let i = 0; i < cfg.fields.length; i++) {
+          const field = cfg.fields[i];
+          row[field.key] = String(form.get(field.key) || '').trim();
+          if (field.required && !row[field.key]) return flash('Enter ' + field.label.toLowerCase() + '.');
+        }
+        if (key === 'booths') {
+          if (!/^\d{1,4}$/.test(row.part)) return flash('Part number should be up to 4 digits.');
+          if (!/^(Main|Aux)$/.test(row.type)) return flash('Choose Main or Auxiliary.');
+          if (boothsHere().some(function (booth) { return booth.part === row.part && booth.part !== ui.editId; })) return flash('That part number already exists in ' + ac().name + '.');
+        }
+        if (cfg.person || cfg.lookup) {
+          if (!/^\d{1,3}$/.test(row.code)) return flash('Code should be up to 3 digits.');
+          const pool = cfg.lookup ? data[key] : scopedRows(key);
+          if (pool.some(function (item) { return item.code === row.code && item.code !== ui.editId; })) return flash('That code already exists' + (cfg.lookup ? '.' : ' in ' + ac().name + '.'));
+        }
+        if (cfg.person) {
+          if (!/^\d{10}$/.test(row.phone)) return flash('Phone number should be 10 digits.');
+          if (row.email.length > 25 || row.email.indexOf('@') < 0) return flash('Enter an email of 25 characters or fewer.');
+          const booth = boothByPart(row.part);
+          if (!booth) return flash('Choose a part that exists under Polling booths.');
+          row.boothType = booth.type;
+          if (key === 'facilitators' && data.facilitators.some(function (item) { return item.phone === row.phone && !(item.constituency === ac().code && item.code === ui.editId); })) return flash('Another facilitator already uses this phone number.');
+          const previous = ui.editId ? data[key].find(function (item) { return matchRow(item, cfg, ui.editId); }) : null;
+          row.photoCount = Math.min(2, ((previous && previous.photoCount) || 0) + (ui.pendingPhotos || 0));
+        }
+        if (!cfg.lookup) row.constituency = ac().code;
+        const list = data[key];
+        if (ui.editId) {
+          const index = list.findIndex(function (item) { return matchRow(item, cfg, ui.editId); });
+          propagate(key, list[index], row);
+          list[index] = Object.assign({}, list[index], row);
+          CVC.addAudit(data, 'Admin', 'Updated ' + cfg.one + ' ' + (row.name || row.part) + ' in ' + ac().name + '.');
+        } else {
+          list.push(row);
+          CVC.addAudit(data, 'Admin', 'Added ' + cfg.one + ' ' + (row.name || row.part) + ' in ' + ac().name + '.');
+        }
+        ui.pendingPhotos = 0;
+        ui.mode = 'list';
+        ui.editId = null;
+        CVC.save(data);
+        flash('Saved.');
+        render({ scroll: 'top' });
+      }
+
+      function propagate(key, oldRow, row) {
+        if (!oldRow) return;
+        if (key === 'castes' && oldRow.name !== row.name) data.voters.forEach(function (v) { if (v.caste === oldRow.name) v.caste = row.name; });
+        if (key === 'religions' && oldRow.name !== row.name) data.voters.forEach(function (v) { if (v.religion === oldRow.name) v.religion = row.name; });
+        if (key === 'professions' && oldRow.name !== row.name) data.voters.forEach(function (v) { if (v.profession === oldRow.name) v.profession = row.name; });
+        if (key === 'booths' && oldRow.type !== row.type) {
+          data.voters.forEach(function (v) { if (v.constituency === ac().code && v.part === row.part) v.boothType = row.type; });
+          ['facilitators', 'agents', 'heads'].forEach(function (group) {
+            data[group].forEach(function (person) { if (person.constituency === ac().code && person.part === row.part) person.boothType = row.type; });
+          });
+        }
+      }
+
+      function inUse(key, row) {
+        if (key === 'booths') return data.voters.some(function (v) { return v.constituency === row.constituency && v.part === row.part; }) || ['facilitators','agents','heads'].some(function (group) { return data[group].some(function (p) { return p.constituency === row.constituency && p.part === row.part; }); });
+        if (key === 'facilitators') return data.voters.some(function (v) { return v.constituency === row.constituency && v.facilitator === row.code; });
+        if (key === 'agents') return data.voters.some(function (v) { return v.constituency === row.constituency && v.agent === row.code; });
+        if (key === 'heads') return data.voters.some(function (v) { return v.constituency === row.constituency && v.head === row.code; });
+        if (key === 'castes') return data.voters.some(function (v) { return v.caste === row.name; });
+        if (key === 'religions') return data.voters.some(function (v) { return v.religion === row.name; });
+        if (key === 'professions') return data.voters.some(function (v) { return v.profession === row.name; });
+        return false;
+      }
+
+      function maskAadhaar(value) {
+        const digits = String(value || '').replace(/\D/g, '');
+        if (digits.length === 12) return 'XXXX XXXX ' + digits.slice(-4);
+        return String(value || '').trim();
+      }
+
+      function onVoterSave(form) {
+        const previous = ui.voterId ? data.voters.find(function (v) { return v.id === ui.voterId; }) : null;
+        const sl = Number(form.get('sl'));
+        const age = Number(form.get('age'));
+        const epic = String(form.get('epic') || '').trim().toUpperCase();
+        const name = String(form.get('name') || '').trim();
+        let aadhaar = maskAadhaar(form.get('aadhaar'));
+        if (!name) return flash('Enter the voter name.');
+        if (!Number.isInteger(sl) || sl < 1 || sl > 9999) return flash('Serial number should be from 1 to 9999.');
+        if (!Number.isInteger(age) || age < 18 || age > 120) return flash('Age should be from 18 to 120.');
+        if (!/^[A-Z0-9]{6,10}$/.test(epic)) return flash('EPIC should be 6 to 10 letters or digits.');
+        if (data.voters.some(function (v) { return v.epic === epic && v.id !== ui.voterId; })) return flash('That EPIC is already on the roll.');
+        if (!/^XXXX XXXX \d{4}$/.test(aadhaar)) return flash('Enter a 12-digit Aadhaar. It will be stored masked.');
+        const booth = boothByPart(form.get('part'));
+        if (!booth) return flash('Choose a part that exists.');
+        const voter = {
+          id: previous ? previous.id : 'v' + Math.random().toString(36).slice(2, 9),
+          sl: sl,
+          aadhaar: aadhaar,
+          epic: epic,
+          name: name,
+          father: String(form.get('father') || '').trim(),
+          husband: String(form.get('husband') || '').trim(),
+          gender: String(form.get('gender') || 'F'),
+          age: age,
+          address: String(form.get('address') || '').trim(),
+          photoCount: Math.min(3, ((previous && previous.photoCount) || 0) + (ui.pendingPhotos || 0)),
+          caste: String(form.get('caste') || ''),
+          religion: String(form.get('religion') || ''),
+          profession: String(form.get('profession') || ''),
+          income: String(form.get('income') || 'Not recorded'),
+          party: String(form.get('party') || 'Not recorded'),
+          facilities: String(form.get('facilities') || 'Not recorded'),
+          part: booth.part,
+          boothType: booth.type,
+          constituency: previous ? previous.constituency : ac().code,
+          facilitator: String(form.get('facilitator') || ''),
+          agent: String(form.get('agent') || ''),
+          head: String(form.get('head') || '')
+        };
+        if (previous) {
+          const index = data.voters.findIndex(function (item) { return item.id === previous.id; });
+          data.voters[index] = voter;
+        } else data.voters.push(voter);
+        ui.voterId = voter.id;
+        ui.voterMode = 'detail';
+        ui.pendingPhotos = 0;
+        CVC.addAudit(data, 'Admin', (previous ? 'Updated ' : 'Added ') + voter.name + ' in ' + ac().name + '.');
+        CVC.save(data);
+        flash('Voter saved.');
+        render({ scroll: 'top' });
+      }
+
+      function applyApproval(item) {
+        const voter = data.voters.find(function (entry) { return entry.id === item.voterId; });
+        if (!voter) return false;
+        if (item.field === 'photo') voter.photoCount = Math.min(3, (Number(voter.photoCount) || 0) + (Number(item.add) || 0));
+        else if (item.field === 'age') voter.age = Number(item.to);
+        else voter[item.field] = item.to;
+        return true;
+      }
+
+      function decide(id, approved, reason) {
+        const item = data.approvals.find(function (entry) { return entry.id === id; });
+        const voter = item && data.voters.find(function (entry) { return entry.id === item.voterId; });
+        if (!item || item.status !== 'pending') return flash('That update is no longer pending.');
+        if (!approved && !reason) return flash('Enter a reason so the facilitator knows what to correct.');
+        item.status = approved ? 'approved' : 'rejected';
+        item.reason = reason || '';
+        item.decidedAt = CVC.stamp();
+        item.decidedBy = 'Admin';
+        if (approved) applyApproval(item);
+        CVC.addAudit(data, 'Admin', (approved ? 'Approved ' : 'Rejected ') + item.label.toLowerCase() + ' for ' + (voter ? voter.name : 'a voter') + '.');
+        CVC.save(data);
+        ui.rejectId = null;
+        ui.approvalId = null;
+        flash((approved ? 'Approved ' : 'Rejected ') + item.label.toLowerCase() + (voter ? ' for ' + voter.name : '') + '.');
+        render({ scroll: 'keep' });
+      }
+
+      function assignSelected() {
+        const ids = selectedIds();
+        if (!ids.length) return flash('Select at least one voter.');
+        const who = document.getElementById('who').value;
+        const role = ui.assignRole;
+        const field = role === 'agent' ? 'agent' : role === 'head' ? 'head' : 'facilitator';
+        ids.forEach(function (id) {
+          const voter = data.voters.find(function (item) { return item.id === id; });
+          if (voter) voter[field] = who;
+        });
+        CVC.addAudit(data, 'Admin', 'Assigned ' + ids.length + ' voter(s) to ' + personLabel(role, who) + '.');
+        CVC.save(data);
+        ui.selected = {};
+        flash('Assignment saved for ' + ids.length + ' voter(s).');
+        render({ scroll: 'keep' });
+      }
+
+      function bulkSelected() {
+        const ids = selectedIds();
+        if (!ids.length) return flash('Select at least one voter.');
+        const field = document.getElementById('bulkField').value;
+        const value = document.getElementById('bulkValue').value.trim();
+        if (field === 'part') {
+          const booth = boothByPart(value);
+          if (!booth) return flash('Use a part number that already exists.');
+          ids.forEach(function (id) {
+            const voter = data.voters.find(function (item) { return item.id === id; });
+            if (voter) { voter.part = booth.part; voter.boothType = booth.type; }
+          });
+        } else {
+          const lists = { profession: data.professions, caste: data.castes, religion: data.religions };
+          if (lists[field] && value && !lists[field].some(function (item) { return item.name === value; })) return flash('Use a ' + field + ' name from the master list.');
+          if (field === 'income' && value && data.options.income.indexOf(value) < 0) return flash('Use an income value from the voter form.');
+          if (field === 'party' && value && data.options.party.indexOf(value) < 0) return flash('Use a party value from the voter form.');
+          if (field === 'facilities' && value && data.options.facilities.indexOf(value) < 0) return flash('Use a facilities value from the voter form.');
+          ids.forEach(function (id) {
+            const voter = data.voters.find(function (item) { return item.id === id; });
+            if (voter) voter[field] = value;
+          });
+        }
+        CVC.addAudit(data, 'Admin', 'Bulk updated ' + field + ' for ' + ids.length + ' voter(s).');
+        CVC.save(data);
+        flash('Updated ' + ids.length + ' voter(s).');
+        render({ scroll: 'keep' });
+      }
+
+      function splitCsv(line) {
+        const out = [];
+        let cur = '', quoted = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (quoted && line[i + 1] === '"') { cur += '"'; i++; }
+            else quoted = !quoted;
+          } else if (ch === ',' && !quoted) { out.push(cur); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur);
+        return out;
+      }
+      function parseCsv(text) {
+        const lines = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/).filter(function (line) { return line.trim(); });
+        if (!lines.length) return [];
+        const headers = splitCsv(lines[0]).map(function (h) { return h.trim(); });
+        return lines.slice(1).map(function (line) {
+          const cols = splitCsv(line);
+          const row = {};
+          headers.forEach(function (header, index) { row[header] = (cols[index] || '').trim(); });
+          return row;
+        });
+      }
+      function pick(record, names) {
+        const map = {};
+        Object.keys(record).forEach(function (key) { map[key.trim().toLowerCase()] = record[key]; });
+        for (let i = 0; i < names.length; i++) if (map[names[i]] != null) return map[names[i]];
+        return '';
+      }
+      function mapGender(value) {
+        const text = String(value || '').trim().toLowerCase();
+        if (text === 'm' || text === 'male') return 'M';
+        if (text === 'f' || text === 'female') return 'F';
+        if (text === 't' || text === 'transgender') return 'T';
+        return '';
+      }
+      function mapRecords(entity, records) {
+        return records.map(function (record) {
+          if (entity === 'voters') {
+            const row = { sl: pick(record, ['sl', 'sl no', 'serial']), epic: pick(record, ['epic', 'epic number']).toUpperCase(), name: pick(record, ['name', 'name of voter']), father: pick(record, ['father', "father's name"]), husband: pick(record, ['husband', "husband's name"]), gender: mapGender(pick(record, ['gender', 'sex'])), age: pick(record, ['age']), address: pick(record, ['address']), part: pick(record, ['part', 'part number']), facilitator: pick(record, ['facilitator', 'facilitator code']), agent: pick(record, ['agent', 'polling agent']), head: pick(record, ['head', 'political head']), caste: pick(record, ['caste']), religion: pick(record, ['religion']), profession: pick(record, ['profession']), income: pick(record, ['income']) || 'Not recorded', party: pick(record, ['party', 'fixed party']) || 'Not recorded', facilities: pick(record, ['facilities', 'govt facilities']) || 'Not recorded' };
+            if (!row.epic || !row.name) row._error = 'EPIC and name are required';
+            else if (!row.gender) row._error = 'Gender must be M, F, or T';
+            return row;
+          }
+          if (entity === 'booths') {
+            const row = { part: pick(record, ['part', 'part number']), type: /^aux/i.test(pick(record, ['type', 'booth type'])) ? 'Aux' : 'Main', name: pick(record, ['name', 'booth name']), address: pick(record, ['address']) };
+            if (!row.part || !row.name) row._error = 'Part and name are required';
+            return row;
+          }
+          if (entity === 'facilitators' || entity === 'agents' || entity === 'heads') {
+            const row = { code: pick(record, ['code']), name: pick(record, ['name']), part: pick(record, ['part', 'part number']), address: pick(record, ['address']), phone: pick(record, ['phone', 'phone number']), email: pick(record, ['email', 'e-mail']) };
+            if (!row.code || !row.name) row._error = 'Code and name are required';
+            return row;
+          }
+          const row = { code: pick(record, ['code']), name: pick(record, ['name']) };
+          if (!row.code || !row.name) row._error = 'Code and name are required';
+          return row;
+        });
+      }
+      function sampleRows(entity) {
+        if (entity === 'voters') return [
+          { sl: '13', epic: 'SMP0000013', name: 'Meera Sample', father: 'Parent Sample', husband: '', gender: 'F', age: '27', address: '13 Sample Street', part: '12', facilitator: '', agent: '', head: '', caste: 'Caste A', religion: 'Religion A', profession: 'Profession A', income: 'Not recorded', party: 'Not recorded', facilities: 'Not recorded' },
+          { sl: '14', epic: 'SMP0000014', name: 'Nitin Sample', father: 'Parent Sample', husband: '', gender: 'M', age: '44', address: '14 Sample Street', part: '13', facilitator: '102', agent: '', head: '', caste: 'Caste B', religion: 'Religion B', profession: 'Profession B', income: 'Not recorded', party: 'Not recorded', facilities: 'Not recorded' }
+        ];
+        if (entity === 'booths') return [{ part: '14', type: 'Main', name: 'Sample Library', address: '4 Sample Road' }];
+        if (entity === 'facilitators') return [{ code: '103', name: 'Nila Demo', part: '12', address: '16 Sample Street', phone: '9000000004', email: 'nila@example.com' }];
+        if (entity === 'agents') return [{ code: '202', name: 'Kiran Demo', part: '13', address: '22 Sample Street', phone: '9000000005', email: 'kiran@example.com' }];
+        if (entity === 'heads') return [{ code: '302', name: 'Suresh Demo', part: '13', address: '32 Sample Street', phone: '9000000006', email: 'suresh@example.com' }];
+        return [{ code: '3', name: entity.slice(0, -1).replace(/^./, function (c) { return c.toUpperCase(); }) + ' C' }];
+      }
+      function commitImport() {
+        const rows = ui.importPreview || [];
+        const key = ui.importEntity;
+        let added = 0;
+        rows.forEach(function (row) {
+          if (row._error) return;
+          if (key === 'voters') {
+            if (data.voters.some(function (v) { return v.epic === row.epic; })) { row._error = 'EPIC already exists'; return; }
+            const booth = boothByPart(row.part);
+            if (!booth) { row._error = 'Unknown part in ' + ac().name; return; }
+            data.voters.push({ id: 'v' + Math.random().toString(36).slice(2, 9), sl: Number(row.sl) || scopedRows('voters').length + 1, aadhaar: 'XXXX XXXX ' + String(4100 + data.voters.length).slice(-4), epic: row.epic, name: row.name, father: row.father || '', husband: row.husband || '', gender: row.gender, age: Number(row.age) || 0, address: row.address || '', photoCount: 0, caste: row.caste || '', religion: row.religion || '', profession: row.profession || '', income: row.income || 'Not recorded', party: row.party || 'Not recorded', facilities: row.facilities || 'Not recorded', constituency: ac().code, part: booth.part, boothType: booth.type, facilitator: row.facilitator || '', agent: row.agent || '', head: row.head || '' });
+            added++;
+          } else if (key === 'booths') {
+            if (boothsHere().some(function (b) { return b.part === String(row.part); })) { row._error = 'Part already exists in ' + ac().name; return; }
+            data.booths.push({ constituency: ac().code, part: String(row.part), type: row.type === 'Aux' ? 'Aux' : 'Main', name: row.name, address: row.address || '' });
+            added++;
+          } else if (key === 'facilitators' || key === 'agents' || key === 'heads') {
+            if (scopedRows(key).some(function (p) { return p.code === String(row.code); })) { row._error = 'Code already exists in ' + ac().name; return; }
+            const booth = boothByPart(row.part);
+            if (!booth) { row._error = 'Unknown part in ' + ac().name; return; }
+            if (!/^\d{10}$/.test(row.phone || '')) { row._error = 'Phone must be 10 digits'; return; }
+            if (key === 'facilitators' && data.facilitators.some(function (p) { return p.phone === row.phone; })) { row._error = 'Phone already used'; return; }
+            data[key].push({ constituency: ac().code, code: String(row.code), name: row.name, part: String(row.part), boothType: booth.type, address: row.address || '', phone: row.phone, email: row.email || '', photoCount: 0 });
+            added++;
+          } else {
+            if (data[key].some(function (p) { return p.code === String(row.code); })) { row._error = 'Code already exists'; return; }
+            data[key].push({ code: String(row.code), name: row.name });
+            added++;
+          }
+        });
+        if (!added) { flash('No new rows imported.'); render({ scroll: 'keep' }); return; }
+        CVC.addAudit(data, 'Admin', 'Imported ' + added + ' ' + key + ' row(s) into ' + ac().name + '.');
+        CVC.save(data);
+        flash('Imported ' + added + ' row(s).');
+        render({ scroll: 'keep' });
+      }
+
+      const app = document.getElementById('app');
+      app.addEventListener('click', function (event) {
+        if (ui.account && !event.target.closest('.account')) { ui.account = false; render({ scroll: 'keep' }); }
+        const target = event.target.closest('[data-act]');
+        if (target) { onClick(target); return; }
+        const entityRow = event.target.closest('[data-open-entity]');
+        if (entityRow) { ui.mode = 'form'; ui.editId = entityRow.getAttribute('data-open-entity'); ui.pendingPhotos = 0; render({ scroll: 'top' }); return; }
+        const acRow = event.target.closest('[data-open-ac]');
+        if (acRow) { switchAc(acRow.getAttribute('data-open-ac'), 'dashboard'); return; }
+        const voterRow = event.target.closest('[data-open-voter]');
+        if (voterRow) { ui.voterMode = 'detail'; ui.voterId = voterRow.getAttribute('data-open-voter'); ui.pendingPhotos = 0; render({ scroll: 'top' }); return; }
+        const approvalRow = event.target.closest('[data-open-approval]');
+        if (approvalRow) {
+          const id = approvalRow.getAttribute('data-open-approval');
+          const item = data.approvals.find(function (entry) { return entry.id === id; });
+          if (item && item.status === 'pending') { ui.page = 'approvals'; ui.approvalId = id; ui.rejectId = null; render({ scroll: 'top' }); }
+        }
+      });
+      app.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const form = new FormData(event.target);
+        const formId = event.target.getAttribute('id');
+        if (formId === 'loginForm') onLogin(form);
+        if (formId === 'constForm') saveConstituency(form);
+        if (formId === 'entityForm') onEntitySave(form);
+        if (formId === 'voterForm') onVoterSave(form);
+        if (formId === 'accessForm') {
+          const access = {};
+          CVC.FIELDS.forEach(function (field) { access[field.key] = false; });
+          CVC.FIELDS.forEach(function (field) { if (form.get(field.key)) access[field.key] = true; });
+          data.fieldAccess = access;
+          CVC.addAudit(data, 'Admin', 'Updated the fields facilitators can edit.');
+          CVC.save(data);
+          flash('Field access saved. The facilitator app follows these switches.');
+          render({ scroll: 'keep' });
+        }
+        if (formId === 'rejectForm') decide(String(form.get('approvalId')), false, String(form.get('reason') || '').trim());
+      });
+      app.addEventListener('input', function (event) {
+        if (event.target.dataset.act === 'search') {
+          ui.search = event.target.value;
+          ui.voterPage = 1;
+          render({ scroll: 'keep' });
+        }
+      });
+      app.addEventListener('change', function (event) {
+        const target = event.target;
+        if (target.dataset.act === 'switch-ac') return switchAc(target.value);
+        if (target.dataset.act === 'filter') { ui.filters[target.dataset.key] = target.value; ui.voterPage = 1; render({ scroll: 'keep' }); }
+        if (target.dataset.act === 'tick') {
+          ui.selected[target.dataset.id] = target.checked;
+          const count = document.getElementById('selCount');
+          if (count) count.textContent = selectedIds().length + ' selected';
+        }
+        if (target.dataset.act === 'assign-role') { ui.assignRole = target.value; render({ scroll: 'keep' }); }
+        if (target.dataset.act === 'part-pick') {
+          const booth = boothByPart(target.value);
+          const show = document.getElementById('boothTypeShow');
+          if (show) show.value = booth ? typeLabel(booth.type) : '';
+        }
+        if (target.dataset.act === 'photos') {
+          const existing = Number(target.dataset.existing || 0);
+          const max = Number(target.dataset.max || 3);
+          const room = Math.max(0, max - existing);
+          ui.pendingPhotos = Math.min(room, target.files.length);
+          const note = document.getElementById('photoNote');
+          if (note) note.textContent = !room && target.files.length ? 'Already at the photo limit.' : ui.pendingPhotos ? ui.pendingPhotos + ' new photo(s) will be saved.' : 'No new photo selected.';
+        }
+        if (target.dataset.act === 'import-entity') { ui.importEntity = target.value; ui.importPreview = null; ui.importError = ''; render({ scroll: 'keep' }); }
+        if (target.dataset.act === 'csv' && target.files[0]) {
+          const entity = ui.importEntity;
+          target.files[0].text().then(function (text) {
+            const records = parseCsv(text);
+            ui.importName = target.files && target.files[0] ? target.files[0].name : 'CSV';
+            if (!records.length) { ui.importError = 'The file has no data rows.'; ui.importPreview = null; }
+            else { ui.importPreview = mapRecords(entity, records); ui.importError = ''; }
+            render({ scroll: 'keep' });
+          });
+        }
+      });
+
+      function onClick(target) {
+        const act = target.dataset.act;
+        if (act === 'stop') return;
+        if (act === 'goto') return go(target.dataset.page);
+        if (act === 'account') { ui.account = !ui.account; return render({ scroll: 'keep' }); }
+        if (ui.account && act !== 'stop') ui.account = false;
+        if (act === 'menu') {
+          if (window.innerWidth <= 860) ui.sidebar = !ui.sidebar;
+          else {
+            ui.navOpen = !ui.navOpen;
+            sessionStorage.setItem('cvc.admin.nav', ui.navOpen ? '1' : '0');
+          }
+          return render({ scroll: 'keep' });
+        }
+        if (act === 'menu-close' || act === 'modal-close') { ui.sidebar = false; ui.modal = null; return render({ scroll: 'keep' }); }
+        if (act === 'logout') {
+          ui.authed = false;
+          ui.account = false;
+          sessionStorage.removeItem('cvc.admin');
+          sessionStorage.removeItem('cvc.admin.email');
+          return render({ scroll: 'top' });
+        }
+        if (act === 'open-ac') return switchAc(target.dataset.code, 'dashboard');
+        if (act === 'const-add') { ui.page = 'constituency'; ui.mode = 'form'; ui.editId = null; return render({ scroll: 'top' }); }
+        if (act === 'const-edit') { ui.page = 'constituency'; ui.mode = 'form'; ui.editId = target.dataset.code; return render({ scroll: 'top' }); }
+        if (act === 'const-back') { ui.mode = 'list'; ui.editId = null; return render({ scroll: 'top' }); }
+        if (act === 'const-delete') {
+          const item = data.constituencies.find(function (entry) { return entry.code === ui.editId; });
+          if (!item) return;
+          const used = ['booths', 'voters', 'facilitators', 'agents', 'heads'].some(function (key) {
+            return data[key].some(function (row) { return row.constituency === item.code; });
+          });
+          if (used) return flash('Delete the booths, staff, and voters in this constituency first.');
+          if (data.constituencies.length < 2) return flash('Keep at least one constituency.');
+          ui.modal = { kind: 'delete', key: 'constituency', id: item.code, one: 'constituency', name: item.code + ' · ' + item.name };
+          return render({ scroll: 'keep' });
+        }
+        if (act === 'entity-add') { ui.mode = 'form'; ui.editId = null; ui.pendingPhotos = 0; return render({ scroll: 'top' }); }
+        if (act === 'entity-open') { ui.mode = 'form'; ui.editId = target.dataset.id; ui.pendingPhotos = 0; return render({ scroll: 'top' }); }
+        if (act === 'entity-back') { ui.mode = 'list'; ui.editId = null; ui.pendingPhotos = 0; return render({ scroll: 'top' }); }
+        if (act === 'delete-ask') {
+          const cfg = ENTITIES[ui.page];
+          const row = data[ui.page].find(function (item) { return matchRow(item, cfg, ui.editId); });
+          if (!row) return;
+          if (inUse(ui.page, row)) return flash('This ' + cfg.one + ' is used by other records, so it stays in the list.');
+          ui.modal = { kind: 'delete', key: ui.page, id: ui.editId, one: cfg.one, name: row.name || ('Part ' + row.part) };
+          return render({ scroll: 'keep' });
+        }
+        if (act === 'delete-confirm' && ui.modal && ui.modal.kind === 'delete') {
+          const modal = ui.modal;
+          if (modal.key === 'voter') {
+            const voter = data.voters.find(function (item) { return item.id === modal.id; });
+            data.voters = data.voters.filter(function (item) { return item.id !== modal.id; });
+            data.approvals = data.approvals.filter(function (item) { return item.voterId !== modal.id; });
+            CVC.addAudit(data, 'Admin', 'Deleted voter ' + (voter ? voter.name : '') + '.');
+            ui.voterMode = 'list';
+            ui.voterId = null;
+          } else if (modal.key === 'constituency') {
+            data.constituencies = data.constituencies.filter(function (item) { return item.code !== modal.id; });
+            if (ui.ac === modal.id && data.constituencies[0]) {
+              ui.ac = data.constituencies[0].code;
+              sessionStorage.setItem('cvc.admin.ac', ui.ac);
+            }
+            CVC.addAudit(data, 'Admin', 'Deleted constituency ' + modal.name + '.');
+            ui.mode = 'list';
+            ui.editId = null;
+          } else {
+            const cfg = ENTITIES[modal.key];
+            data[modal.key] = data[modal.key].filter(function (item) {
+              if (cfg.lookup) return String(item[cfg.id]) !== String(modal.id);
+              return !(item.constituency === ac().code && String(item[cfg.id]) === String(modal.id));
+            });
+            CVC.addAudit(data, 'Admin', 'Deleted ' + cfg.one + ' ' + modal.name + ' in ' + ac().name + '.');
+            ui.mode = 'list';
+            ui.editId = null;
+          }
+          ui.modal = null;
+          CVC.save(data);
+          flash('Deleted.');
+          return render({ scroll: 'top' });
+        }
+        if (act === 'voter-add') { ui.voterMode = 'edit'; ui.voterId = null; ui.pendingPhotos = 0; return render({ scroll: 'top' }); }
+        if (act === 'voter-edit') { ui.voterMode = 'edit'; ui.pendingPhotos = 0; return render({ scroll: 'top' }); }
+        if (act === 'voter-back') { ui.voterMode = 'list'; ui.voterId = null; return render({ scroll: 'top' }); }
+        if (act === 'voter-edit-back') { ui.voterMode = ui.voterId ? 'detail' : 'list'; ui.pendingPhotos = 0; return render({ scroll: 'top' }); }
+        if (act === 'delete-voter-ask') {
+          const voter = currentVoter();
+          ui.modal = { kind: 'delete', key: 'voter', id: voter.id, one: 'voter', name: voter.name };
+          return render({ scroll: 'keep' });
+        }
+        if (act === 'open-voter') { ui.page = 'voters'; ui.voterMode = 'detail'; ui.voterId = target.dataset.id; ui.sidebar = false; return render({ scroll: 'top' }); }
+        if (act === 'page') { ui.voterPage = Number(target.dataset.n); return render({ scroll: 'keep' }); }
+        if (act === 'sort') {
+          if (ui.sortKey === target.dataset.key) ui.sortDir *= -1;
+          else { ui.sortKey = target.dataset.key; ui.sortDir = 1; }
+          return render({ scroll: 'keep' });
+        }
+        if (act === 'clear-filters') { ui.search = ''; ui.filters = { part: 'all', gender: 'all', facilitator: 'all' }; ui.voterPage = 1; return render({ scroll: 'keep' }); }
+        if (act === 'select-shown') {
+          const q = ui.search.trim().toLowerCase();
+          scopedRows('voters').forEach(function (voter) {
+            const visible = (ui.filters.part === 'all' || voter.part === ui.filters.part) && (!q || [voter.name, voter.epic, voter.sl].join(' ').toLowerCase().indexOf(q) >= 0);
+            if (visible) ui.selected[voter.id] = true;
+          });
+          return render({ scroll: 'keep' });
+        }
+        if (act === 'select-none') { ui.selected = {}; return render({ scroll: 'keep' }); }
+        if (act === 'assign') return assignSelected();
+        if (act === 'bulk') return bulkSelected();
+        if (act === 'open-approval') { ui.page = 'approvals'; ui.approvalId = target.dataset.id; ui.rejectId = null; ui.sidebar = false; return render({ scroll: 'top' }); }
+        if (act === 'approve') return decide(target.dataset.id, true, '');
+        if (act === 'reject-start') { ui.rejectId = target.dataset.id; render({ scroll: 'keep' }); const reason = document.getElementById('reason'); if (reason) reason.focus(); return; }
+        if (act === 'reject-cancel') { ui.rejectId = null; return render({ scroll: 'keep' }); }
+        if (act === 'template') {
+          const headers = {
+            voters: ['Sl','EPIC','Name','Father','Husband','Gender','Age','Address','Part','Facilitator','Agent','Head','Caste','Religion','Profession','Income','Party','Facilities'],
+            booths: ['Part','Type','Name','Address'],
+            facilitators: ['Code','Name','Part','Address','Phone','Email'],
+            agents: ['Code','Name','Part','Address','Phone','Email'],
+            heads: ['Code','Name','Part','Address','Phone','Email'],
+            castes: ['Code','Name'], religions: ['Code','Name'], professions: ['Code','Name']
+          };
+          downloadCsv(ui.importEntity + '-template.csv', [headers[ui.importEntity]]);
+          return flash('Template downloaded.');
+        }
+        if (act === 'import-sample') { ui.importPreview = sampleRows(ui.importEntity); ui.importName = 'Sample rows'; ui.importError = ''; return render({ scroll: 'keep' }); }
+        if (act === 'import-commit') return commitImport();
+        if (act === 'export-entity') {
+          const cfg = ENTITIES[ui.page];
+          const source = cfg.lookup ? data[ui.page] : scopedRows(ui.page);
+          const rows = [cfg.fields.map(function (field) { return field.label; })].concat(source.map(function (row) { return cfg.fields.map(function (field) { return row[field.key] ?? ''; }); }));
+          downloadCsv(ui.page + '.csv', rows);
+          return flash('CSV downloaded.');
+        }
+        if (act === 'export-voters') {
+          const cols = ['sl','epic','name','father','husband','gender','age','address','part','boothType','facilitator','agent','head','caste','religion','profession','income','party','facilities','photoCount','aadhaar'];
+          downloadCsv('voters.csv', [cols].concat(scopedRows('voters').map(function (voter) { return cols.map(function (col) { return voter[col] ?? ''; }); })));
+          return flash('Voter roll downloaded.');
+        }
+        if (act === 'reset-ask') { ui.modal = { kind: 'reset' }; return render({ scroll: 'keep' }); }
+        if (act === 'reset-confirm') {
+          data = CVC.reset();
+          ui.modal = null;
+          ui.selected = {};
+          ui.importPreview = null;
+          flash('Sample data restored.');
+          return render({ scroll: 'keep' });
+        }
+      }
+
+      window.addEventListener('storage', function (event) {
+        if (event.key !== CVC.KEY || ui.mode === 'form' || ui.voterMode === 'edit' || ui.modal || ui.rejectId) return;
+        data = CVC.load();
+        render({ scroll: 'keep' });
+      });
+      window.addEventListener('focus', function () {
+        if (rendering || !ui.authed || ui.mode === 'form' || ui.voterMode === 'edit' || ui.modal || ui.rejectId) return;
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        data = CVC.load();
+        render({ scroll: 'keep' });
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (ui.rejectId) { ui.rejectId = null; render({ scroll: 'keep' }); }
+        else if (ui.account || ui.modal || ui.sidebar) { ui.account = false; ui.modal = null; ui.sidebar = false; render({ scroll: 'keep' }); }
+      });
+      render({ scroll: 'top' });
+    }
+  </script>
+</body>
+</html>
